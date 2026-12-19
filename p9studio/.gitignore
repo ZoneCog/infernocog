@@ -1,0 +1,6 @@
+studio
+*.o
+samples/mail
+samples/mail.c
+samples/*.bit
+samples/*.png
