@@ -1,0 +1,17 @@
+# dark.theme: the same colours the runtime uses when no theme is named
+bg         #1E1F24
+text       #E6E6E6
+dim        #8A8F98
+panel      #2A2C33
+border     #3C3F48
+button     #34373F
+hover      #40444E
+press      #4B5060
+accent     #5B9BF8
+accenttext #FFFFFF
+field      #16171B
+sel        #2F4A77
+seltext    #FFFFFF
+radius     5
+font       /mnt/font/DejaVuSans/10a/font
+bold       /mnt/font/DejaVuSans-Bold/10a/font
