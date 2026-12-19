@@ -1,0 +1,85 @@
+#!/bin/sh
+# kit: the command-line front end.  Works from wherever the tree is put.
+set -eu
+self=$(readlink -f "$0")
+KIT=$(cd "$(dirname "$self")/.." && pwd)
+. "$KIT/tools/env.sh"
+
+usage() {
+	cat >&2 <<'USAGE'
+usage: kit view  app.ui [dark|light]      run the layout, reloading when it is saved
+       kit gen   app.ui                   write app.c, and app_handlers.c once
+       kit build app.ui                   gen, then compile ./app
+       kit run   app.ui                   build, then start the app
+       kit shot  app.ui out.png [theme]   render the layout to a picture
+       kit new   template dir             start an app from templates/<template>
+       kit templates                      list the templates
+       kit make                           build the library and tools
+       kit test                           run the library's tests
+USAGE
+	exit 2
+}
+
+lib() { (cd "$KIT" && mk all >/dev/null) || { echo "kit: the library did not build; run mk in $KIT to see why" >&2; exit 1; }; }
+
+[ $# -ge 1 ] || usage
+cmd=$1
+case "$cmd" in
+templates)
+	ls "$KIT/templates"; exit 0 ;;
+make)
+	cd "$KIT" && exec mk all ;;
+test)
+	cd "$KIT" && exec mk test ;;
+new)
+	[ $# -eq 3 ] || usage
+	[ -d "$KIT/templates/$2" ] || { echo "kit: no template '$2'; try: kit templates" >&2; exit 1; }
+	[ ! -e "$3" ] || { echo "kit: $3 already exists" >&2; exit 1; }
+	mkdir -p "$3" && cp "$KIT/templates/$2"/* "$3"/
+	echo "created $3 from the $2 template; try: kit run $3/app.ui"
+	exit 0 ;;
+esac
+
+[ $# -ge 2 ] || usage
+ui=$2
+case "$ui" in *.ui) ;; *) echo "kit: the layout file name must end in .ui" >&2; exit 2;; esac
+[ -f "$ui" ] || { echo "kit: no such file: $ui" >&2; exit 1; }
+dir=$(cd "$(dirname "$ui")" && pwd)
+name=$(basename "$ui" .ui)
+case "$name" in *[!A-Za-z0-9_]*) echo "kit: use only letters, digits and _ in the layout's file name" >&2; exit 2;; esac
+file=$dir/$name.ui
+lib
+
+build() {
+	"$KIT/o/kitview" -g "$file"
+	(cd "$dir" && mkdir -p .o &&
+		9c -I"$KIT/include" -o ".o/$name.o" "$name.c" &&
+		9c -I"$KIT/include" -o ".o/${name}_handlers.o" "${name}_handlers.c" &&
+		9l -o "$name" ".o/$name.o" ".o/${name}_handlers.o" "$KIT/o/libkit.a")
+}
+
+case "$cmd" in
+view)
+	if [ $# -ge 3 ]; then set -- -t "$3"; else set --; fi
+	"$KIT/o/kitview" "$@" "$file" </dev/null >>"$dir/.$name.view.log" 2>&1 &
+	echo "viewing $file" ;;
+gen)
+	"$KIT/o/kitview" -g "$file" ;;
+build)
+	build; echo "built $dir/$name" ;;
+run)
+	build
+	"$dir/$name" </dev/null >>"$dir/.$name.app.log" 2>&1 &
+	echo "started $dir/$name" ;;
+shot)
+	[ $# -ge 3 ] || usage
+	out=$3
+	if [ $# -ge 4 ]; then set -- -t "$4"; else set --; fi
+	tmp=$(mktemp "$dir/.$name.XXXXXX")
+	"$KIT/o/kitview" "$@" -s "$tmp" "$file"
+	topng < "$tmp" > "$out"
+	rm -f "$tmp"
+	echo "wrote $out" ;;
+*)
+	usage ;;
+esac
