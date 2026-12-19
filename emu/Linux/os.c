@@ -31,7 +31,12 @@ enum
 };
 char *hosttype = "Linux";
 
-void	(*coherence)(void);
+/*
+ * set before main: libX11 allocates from its constructor,
+ * and the allocator's unlock calls coherence
+ */
+extern void	nofence(void);
+void	(*coherence)(void) = nofence;
 typedef sem_t	Sem;
 
 extern int dflag;
