@@ -1,0 +1,23 @@
+# A settings form: labelled fields, switches, a slider, Save and Cancel.
+window 520 440 title=Settings
+
+col gap=0
+	row pad=10,16 bg=surface border=bottom
+		icon icon=settings tone=muted
+		label text=Settings style=title
+	col pad=20 gap=14 grow=1
+		label text=Name style=bold
+		field id=name hint='Your name'
+		label text=Server style=bold
+		field id=server text=localhost icon=home
+		divider
+		switch id=notify text='Show notifications' on=1
+		check id=startup text='Start when the system starts'
+		label text='Check for mail every (minutes)' style=bold
+		row gap=12
+			slider id=interval value=20 grow=1
+			label id=intervalv text=20 tone=muted w=30 align=right
+	row pad=10,16 gap=8 bg=surface border=top
+		label id=status tone=muted grow=1
+		button id=cancel text=Cancel variant=ghost
+		button id=save text=Save variant=primary icon=check

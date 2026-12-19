@@ -1,0 +1,37 @@
+#!/bin/sh
+# Run the tests.  tests/run -u re-records the reference pictures after an intended visual change.
+set -u
+cd "$(dirname "$0")/.."
+KIT=$(pwd)
+. tools/env.sh
+update=0; [ "${1:-}" = "-u" ] && update=1
+fail=0
+
+echo "== logic (no display needed)"
+o/t_layout || fail=1
+
+echo "== templates generate and compile"
+tmp=$(mktemp -d)
+for t in templates/*/; do
+	name=$(basename "$t")
+	cp -r "$t" "$tmp/$name"
+	if tools/kit build "$tmp/$name/app.ui" >"$tmp/$name.log" 2>&1; then echo "ok    $name"; else echo "FAIL  $name"; sed 's/^/      /' "$tmp/$name.log" | head -20; fail=1; fi
+done
+rm -rf "$tmp"
+
+echo "== pictures (need a display)"
+if ! o/kitview -s /dev/null examples/gallery.ui 2>/dev/null; then
+	echo "skipped: no display"
+else
+	for theme in dark light; do
+		out=$(mktemp)
+		o/kitview -t $theme -s "$out" examples/gallery.ui
+		ref=tests/golden/gallery-$theme.bit
+		if [ $update = 1 ] || [ ! -f "$ref" ]; then cp "$out" "$ref"; echo "recorded $ref"
+		elif cmp -s "$out" "$ref"; then echo "ok    gallery-$theme"
+		else echo "FAIL  gallery-$theme differs from $ref (tests/run -u accepts the new look)"; fail=1; fi
+		rm -f "$out"
+	done
+fi
+[ $fail = 0 ] && echo "all tests passed" || echo "SOME TESTS FAILED"
+exit $fail

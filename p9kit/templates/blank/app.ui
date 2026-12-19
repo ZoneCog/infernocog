@@ -1,0 +1,10 @@
+# The smallest app: a bar, some content, one button.
+window 480 300 title=App
+
+col gap=0
+	row pad=10,16 bg=surface border=bottom
+		label text=App style=title
+	col pad=16 gap=12 grow=1
+		label id=message text='Hello from kit.'
+		row
+			button id=ok text=OK variant=primary
