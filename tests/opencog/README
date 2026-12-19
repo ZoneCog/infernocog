@@ -1,6 +1,6 @@
 opencog for Inferno
 
-A small AtomSpace with pattern matching, PLN-style inference and
+A small AtomSpace with pattern matching, tensor-logic inference and
 ECAN-style attention, served as files over Styx.  It is one of two
 implementations of the same interface:
 
@@ -30,9 +30,9 @@ Running
 	cogfs /n/kb		# or elsewhere
 	cogfs -s		# serves Styx on standard input
 
-	cog atoms '(Inheritance (Concept "cat") (Concept "animal") (stv 0.9 0.8))'
+	cog atoms '(Inheritance (Concept "cat") (Concept "animal"))'
 	cog query '(Inheritance $x (Concept "animal"))'
-	cog pln 'forward 3'
+	cog tln 'forward 3'
 	cog -f script
 
 To offer the space to other machines, and to use a Plan 9 one:

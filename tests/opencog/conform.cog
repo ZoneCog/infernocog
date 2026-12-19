@@ -2,25 +2,40 @@
 # Each line is "file [request]"; conform.out is the transcript every
 # implementation must produce (Plan 9: cogsrv -t; Inferno: cog -f).
 
-# atoms: adding, uniqueness, truth values
+# atoms: adding, uniqueness, values
 atoms (Concept "cat")
-atoms (Inheritance (Concept "cat") (Concept "mammal") (stv 0.9 0.8))
-atoms (Inheritance (Concept "mammal") (Concept "animal") (stv 0.95 0.9))
-atoms (Inheritance (Concept "dog") (Concept "mammal") (stv 0.9 0.9)) (Concept "dog" (stv 0.2 0.5))
+atoms (Inheritance (Concept "cat") (Concept "mammal"))
+atoms (SetValue (Inheritance (Concept "cat") (Concept "mammal")) (Predicate "weight") (FloatValue 0.9))
+atoms (SetValue (Inheritance (Concept "mammal") (Concept "animal")) (Predicate "weight") (FloatValue 0.95))
+atoms (Inheritance (Concept "dog") (Concept "mammal")) (SetValue (Concept "dog") (Predicate "colour") (FloatValue 0.2 0.5 -1 1e3 2.50))
 atoms (Evaluation (Predicate "says") (List (Concept "cat") (Concept "me\"ow\\")))
 atoms (Concept "cat")
 stats
 atoms
 
+# values: replacing and removing
+atoms (SetValue (Concept "dog") (Predicate "colour") (FloatValue 1 2 3))
+atoms (SetValue (Concept "dog") (Predicate "size") (FloatValue 0.333333333))
+query (Concept "dog")
+atoms (SetValue (Concept "dog") (Predicate "colour") (FloatValue))
+query (Concept "dog")
+
 # errors
 atoms (Concept "cat"
 atoms Concept
-atoms (Concept "x" (stv 2 0.5))
+atoms (FloatValue 1 2)
+atoms (Concept "x" (FloatValue 1))
+atoms (SetValue (Concept "x") (Predicate "k"))
+atoms (SetValue (Concept "x") (Predicate "k") (FloatValue one))
+atoms (SetValue (Concept "x") (Predicate "k") (FloatValue 1e30))
+atoms (List (SetValue (Concept "x") (Predicate "k") (FloatValue 1)))
 query (Inheritance $x
 query (Bind (Inheritance $x (Concept "mammal")))
 query (Bind (Inheritance $x (Concept "mammal")) (Similarity $x $y))
-pln backward
-pln revise (Concept "unicorn" (stv 0.5 0.5))
+query (SetValue (Concept "x") (Predicate "k") (FloatValue 1))
+tln backward
+tln forward 0
+tln revise (Concept "cat")
 ecan stimulate (Concept "unicorn") 10
 ecan stimulate (Concept "cat") 0
 ecan stimulate (Concept "cat") 20000
@@ -34,26 +49,55 @@ query (Inheritance (Concept "cat") (Concept "mammal"))
 query (Inheritance (Concept "cat") (Concept "animal"))
 query (Evaluation (Predicate "says") (List $who $what))
 query (Inheritance $x $x)
-query (Bind (Inheritance $x (Concept "mammal")) (Evaluation (Predicate "warm") $x (stv 1 0.7)))
+query (Bind (Inheritance $x (Concept "mammal")) (Evaluation (Predicate "warm") $x))
+query (Bind (Inheritance $x (Concept "mammal")) (SetValue (Evaluation (Predicate "warm") $x) (Predicate "weight") (FloatValue 0.7)))
 query (Evaluation (Predicate "warm") $x)
+query (Evaluation (Predicate "warm") (Concept "cat"))
+
+# inference: no rules, then a rule that cannot be applied
+tln
+tln forward
+atoms (Rule (Inheritance $x $z))
+tln forward
+ctl clear
+atoms (Rule (Inheritance $x $z) $x $z)
+tln forward
+ctl clear
+atoms (Rule (Inheritance $x $w) (Inheritance $x $y))
+tln forward
+ctl clear
 
 # inference: deduction to a fixed point
-pln forward
-pln forward 5
+atoms (SetValue (Inheritance (Concept "cat") (Concept "mammal")) (Predicate "weight") (FloatValue 0.9))
+atoms (SetValue (Inheritance (Concept "mammal") (Concept "animal")) (Predicate "weight") (FloatValue 0.95))
+atoms (Inheritance (Concept "dog") (Concept "mammal")) (Inheritance (Concept "animal") (Concept "thing"))
+atoms (Rule (Inheritance $x $z) (Inheritance $x $y) (Inheritance $y $z))
+tln
+tln forward
+tln forward 5
+tln forward
 query (Inheritance (Concept "dog") (Concept "animal"))
+query (Inheritance $x (Concept "thing"))
 
-# inference: deduction with known term strengths, modus ponens
-atoms (Concept "rain" (stv 0.3 0.9)) (Concept "wet" (stv 0.4 0.9)) (Concept "slippery" (stv 0.25 0.9))
-atoms (Implication (Concept "rain") (Concept "wet") (stv 0.9 0.9))
-atoms (Implication (Concept "wet") (Concept "slippery") (stv 0.6 0.8))
-pln forward 3
-atoms (Implication (Concept "sun") (Concept "dry") (stv 0.8 0.9)) (Concept "sun" (stv 0.7 0.6))
-pln forward
+# inference: a variable alone is the weight of its atom; sums are kept to 1
+atoms (SetValue (Concept "rain") (Predicate "weight") (FloatValue 0.3))
+atoms (SetValue (Concept "hose") (Predicate "weight") (FloatValue 0.5))
+atoms (SetValue (Implication (Concept "rain") (Concept "wet")) (Predicate "weight") (FloatValue 0.9))
+atoms (SetValue (Implication (Concept "hose") (Concept "wet")) (Predicate "weight") (FloatValue 0.8))
+atoms (SetValue (Implication (Concept "wet") (Concept "slippery")) (Predicate "weight") (FloatValue 0.6))
+atoms (Implication (Concept "sun") (Concept "dry"))
+atoms (Rule $y $x (Implication $x $y))
+tln forward
+tln forward 3
 query (Concept "dry")
+atoms (SetValue (Concept "sun") (Predicate "weight") (FloatValue 0.7)) (SetValue (Concept "flood") (Predicate "weight") (FloatValue 1))
+atoms (Implication (Concept "flood") (Concept "wet"))
+tln forward 2
 
-# inference: revision
-pln revise (Concept "dry" (stv 0.9 0.5))
-pln revise (Concept "cat" (stv 0.6 0.3))
+# inference: a rule with a constant, and one that makes links
+atoms (Rule (Evaluation (Predicate "hazard") $x) (Implication $x (Concept "slippery")) $x)
+tln forward
+query (Evaluation (Predicate "hazard") $x)
 
 # attention
 ecan
@@ -74,3 +118,55 @@ atoms
 ctl clear
 stats
 atoms
+
+# inference: weights of several channels are combined channel by channel
+atoms (SetValue (Inheritance (Concept "a") (Concept "b")) (Predicate "weight") (FloatValue 0.9 0.8))
+atoms (SetValue (Inheritance (Concept "b") (Concept "c")) (Predicate "weight") (FloatValue 0.5 0.5))
+atoms (SetValue (Inheritance (Concept "a") (Concept "e")) (Predicate "weight") (FloatValue 0.4 0.9))
+atoms (SetValue (Inheritance (Concept "e") (Concept "c")) (Predicate "weight") (FloatValue 0.5 0.5))
+atoms (Inheritance (Concept "c") (Concept "d"))
+atoms (Rule (Inheritance $x $z) (Inheritance $x $y) (Inheritance $y $z))
+tln forward
+tln forward 3
+
+# a weight of another length is passed over; one channel can rise alone
+atoms (SetValue (Inheritance (Concept "c") (Concept "d")) (Predicate "weight") (FloatValue 1 1 1))
+atoms (Inheritance (Concept "d") (Concept "f"))
+atoms (SetValue (Inheritance (Concept "b") (Concept "f")) (Predicate "weight") (FloatValue 0.9 0.1))
+tln forward
+ctl clear
+
+# inference: a MaxRule keeps the product whose last number is greatest
+atoms (SetValue (Inheritance (Concept "a") (Concept "b")) (Predicate "weight") (FloatValue 0.9 0.8))
+atoms (SetValue (Inheritance (Concept "b") (Concept "c")) (Predicate "weight") (FloatValue 0.5 0.5))
+atoms (SetValue (Inheritance (Concept "a") (Concept "e")) (Predicate "weight") (FloatValue 0.4 0.9))
+atoms (SetValue (Inheritance (Concept "e") (Concept "c")) (Predicate "weight") (FloatValue 0.5 0.5))
+atoms (SetValue (Inheritance (Concept "a") (Concept "c")) (Predicate "weight") (FloatValue 0.1 0.3))
+atoms (SetValue (Inheritance (Concept "c") (Concept "g")) (Predicate "weight") (FloatValue 1 0))
+atoms (MaxRule (Inheritance $x $z) (Inheritance $x $y) (Inheritance $y $z))
+tln
+tln forward 4
+tln forward
+ctl clear
+atoms (SetValue (Implication (Concept "p") (Concept "r")) (Predicate "weight") (FloatValue 0.6))
+atoms (SetValue (Implication (Concept "q") (Concept "r")) (Predicate "weight") (FloatValue 0.7))
+atoms (SetValue (Concept "p") (Predicate "weight") (FloatValue 1)) (SetValue (Concept "q") (Predicate "weight") (FloatValue 0.5))
+atoms (MaxRule $y $x (Implication $x $y))
+tln forward
+atoms
+ctl clear
+
+# shapes: Matula numbers of an expression and of its rootings
+query shape (Concept "a")
+query shape (List (Concept "a"))
+query shape (Inheritance (Concept "a") (Concept "b"))
+query shape (Inheritance (Concept "b") (Concept "a"))
+query shape (List (List (Concept "a")) (Concept "b"))
+query shape (List (List (List (Concept "a") (Concept "b"))))
+query shape (Evaluation (Predicate "p") (List (Concept "a") (Concept "b") (Concept "c")))
+query shape (List (List (List (List (List (List (List (List (Concept "a")))))))))
+query shape $x
+query shape (SetValue (Concept "a") (Predicate "k") (FloatValue 1))
+query shape (Concept "a"
+query shape
+stats

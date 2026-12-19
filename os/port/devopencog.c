@@ -166,9 +166,9 @@ opencogread(Chan *c, void *a, long n, vlong offset)
 		
 	case Qreason:
 		s = smalloc(2048);
-		se = seprint(s, s + 2048, "reasoning_cycles=%lld\nconfidence_threshold=%.2f\n",
+		se = seprint(s, s + 2048, "reasoning_cycles=%lld\nweight_threshold=%.2f\n",
 			opencog_kernel.reasoning_cycles,
-			opencog_kernel.global_reasoner ? opencog_kernel.global_reasoner->confidence_threshold : 0.0);
+			opencog_kernel.global_reasoner ? opencog_kernel.global_reasoner->weight_threshold : 0.0);
 		n = readstr(offset, a, n, s);
 		free(s);
 		return n;
@@ -223,7 +223,6 @@ opencogwrite(Chan *c, void *a, long n, vlong offset)
 	char *s, *cmd, *arg;
 	Atom *atom;
 	Goal *goal;
-	TruthValue tv;
 	
 	USED(offset);
 	
@@ -246,19 +245,12 @@ opencogwrite(Chan *c, void *a, long n, vlong offset)
 				up->cognitive = cognitive_create();
 			}
 			
-			tv.strength = 0.8;
-			tv.confidence = 0.5;
-			tv.count = 1.0;
-			
-			atom = atom_create(up->cognitive->local_space, CONCEPT_NODE, arg, &tv);
+			atom = atom_create(up->cognitive->local_space, CONCEPT_NODE, arg);
 			if(atom == nil)
 				error("failed to create atom");
 		} else if(strcmp(cmd, "clear") == 0) {
-			if(up->cognitive != nil && up->cognitive->local_space != nil) {
-				/* Clear atomspace - simplified */
-				up->cognitive->local_space->natoms = 0;
-				up->cognitive->local_space->next_id = 1;
-			}
+			if(up->cognitive != nil)
+				atomspace_clear(up->cognitive->local_space);
 		}
 		break;
 		
@@ -288,7 +280,7 @@ opencogwrite(Chan *c, void *a, long n, vlong offset)
 		} else if(strcmp(cmd, "threshold") == 0 && arg != nil) {
 			float threshold = strtod(arg, nil);
 			if(up->cognitive != nil && up->cognitive->reasoner != nil) {
-				up->cognitive->reasoner->confidence_threshold = threshold;
+				up->cognitive->reasoner->weight_threshold = threshold;
 			}
 		}
 		break;

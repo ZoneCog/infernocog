@@ -41,12 +41,12 @@ This implementation achieves a **revolutionary approach to artificial general in
 ### 1. Kernel Data Structures (`os/port/portdat.h`)
 
 #### Cognitive Types
-- **TruthValue**: Uncertain reasoning with strength, confidence, and evidence count
-- **Atom**: Fundamental unit of knowledge representation
+- **Atom**: Fundamental unit of knowledge representation; carries a list of values
+- **CogValue**: A vector of floats stored on an atom under a key atom
 - **AtomSpace**: Distributed knowledge base with hierarchical structure
-- **Goal**: Goal-oriented behavior with urgency, importance, and satisfaction
+- **Goal**: Goal-oriented behavior with urgency, importance, and a single satisfaction weight
 - **PatternMatcher**: Pattern recognition and unification
-- **ReasoningEngine**: Inference engine with atomspace integration
+- **ReasoningEngine**: TLN (Tensor Logic Network) inference engine with atomspace integration and a weight threshold
 - **CognitiveState**: Per-process cognitive state
 - **OpenCogKernel**: Global AGI system state
 
@@ -64,10 +64,15 @@ struct Proc {
 - `opencoginit()` - Initialize OpenCog AGI kernel services
 - `atomspace_create()` - Create distributed knowledge base
 - `atom_create()` - Create atoms in atomspace
+- `atom_setvalue()` - Set the value stored on an atom under a key atom (an empty value removes it)
+- `atom_getvalue()` - Read the value stored on an atom under a key atom
+- `atom_free()` - Free an atom together with its values
+- `atomspace_clear()` - Delete every atom in an atomspace
 - `goal_create()` - Create cognitive goals
 - `cognitive_create()` - Initialize process cognitive state
 - `cognitive_schedule()` - Integrate reasoning with scheduler
 - `reasoning_cycle()` - Perform inference cycles
+- `tln_step()` - Single TLN inference step (a stub: it advances goal satisfaction weights and evaluates no rules)
 - `proc_cognitive_init()` - Initialize cognitive state for new process
 - `proc_cognitive_cleanup()` - Clean up cognitive state on process exit
 
@@ -95,6 +100,22 @@ Lock opencog_lock;             // Synchronization
 **Operations:**
 - **Read**: Query cognitive state, statistics, goals, etc.
 - **Write**: Manipulate atomspace, set goals, trigger reasoning, control attention
+
+**Write commands:**
+
+| File | Command | Effect |
+|------|---------|--------|
+| `atomspace` | `create name` | Create a concept node in the process-local atomspace |
+| `atomspace` | `clear` | Delete every atom in the process-local atomspace |
+| `goals` | `add description` | Add an active goal |
+| `goals` | `clear` | Drop the active goals |
+| `reason` | `cycle` | Run one reasoning cycle |
+| `reason` | `threshold w` | Set the reasoner's weight threshold |
+| `think` | `focus` / `relax` | Raise or lower attention and motivation |
+| `attention` | `set level` | Set process attention (0.0-1.0); the first word is not interpreted |
+| `distributed` | `sync` | Run the cognitive scheduler |
+
+Reading `reason` returns `reasoning_cycles` and `weight_threshold`. An atom carries only the values set on it with `atom_setvalue()`; a goal's satisfaction and the reasoner's threshold are single weights. The device has no command for setting or reading atom values.
 
 ### 4. Kernel Integration
 
@@ -217,6 +238,7 @@ The kernel-level intelligence **amplifies** all these capabilities by:
 **Validates:**
 - Kernel-level cognitive process creation
 - Distributed atomspace management
+- Setting, replacing, reading and removing a value on an atom
 - Goal-driven scheduling
 - Attention-based resource allocation
 - Reasoning-enhanced decision making

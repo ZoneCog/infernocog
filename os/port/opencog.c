@@ -72,7 +72,7 @@ atomspace_create(int maxatoms)
 
 /* Create atom in atomspace */
 Atom*
-atom_create(AtomSpace *as, int type, char *name, TruthValue *tv)
+atom_create(AtomSpace *as, int type, char *name)
 {
 	Atom *atom;
 	ulong hash;
@@ -88,14 +88,7 @@ atom_create(AtomSpace *as, int type, char *name, TruthValue *tv)
 	atom->name = smalloc(strlen(name) + 1);
 	strcpy(atom->name, name);
 	
-	if(tv != nil)
-		atom->tv = *tv;
-	else {
-		atom->tv.strength = 0.5;
-		atom->tv.confidence = 0.1;
-		atom->tv.count = 1.0;
-	}
-	
+	atom->values = nil;
 	atom->outgoing = nil;
 	atom->arity = 0;
 	
@@ -114,6 +107,148 @@ atom_create(AtomSpace *as, int type, char *name, TruthValue *tv)
 	return atom;
 }
 
+/*
+ * Set the value stored on atom under key to a copy of the n floats at v.
+ * A nil v or n <= 0 removes the value.  Keys are compared by identity.
+ */
+int
+atom_setvalue(Atom *atom, Atom *key, double *v, int n)
+{
+	CogValue *cv, *new, **l;
+	double *nv, *old;
+	
+	if(atom == nil || key == nil)
+		return -1;
+	
+	if(v == nil || n <= 0) {
+		lock(&atom->Lock);
+		for(l = &atom->values; (cv = *l) != nil; l = &cv->next) {
+			if(cv->key == key) {
+				*l = cv->next;
+				break;
+			}
+		}
+		unlock(&atom->Lock);
+		if(cv != nil) {
+			free(cv->v);
+			free(cv);
+		}
+		return 0;
+	}
+	
+	/* allocate outside the lock */
+	nv = smalloc(n * sizeof(double));
+	memmove(nv, v, n * sizeof(double));
+	new = smalloc(sizeof(CogValue));
+	old = nil;
+	
+	lock(&atom->Lock);
+	for(cv = atom->values; cv != nil; cv = cv->next)
+		if(cv->key == key)
+			break;
+	if(cv != nil) {
+		old = cv->v;
+		cv->v = nv;
+		cv->n = n;
+	} else {
+		new->key = key;
+		new->n = n;
+		new->v = nv;
+		new->next = atom->values;
+		atom->values = new;
+		new = nil;
+	}
+	unlock(&atom->Lock);
+	
+	free(old);
+	free(new);
+	return 0;
+}
+
+/*
+ * Copy up to max floats of the value stored on atom under key into v.
+ * Returns the length of the stored value, 0 if there is none.
+ */
+int
+atom_getvalue(Atom *atom, Atom *key, double *v, int max)
+{
+	CogValue *cv;
+	int n;
+	
+	if(atom == nil || key == nil)
+		return 0;
+	
+	n = 0;
+	lock(&atom->Lock);
+	for(cv = atom->values; cv != nil; cv = cv->next) {
+		if(cv->key == key) {
+			n = cv->n;
+			if(v != nil && max > 0)
+				memmove(v, cv->v, (n < max ? n : max) * sizeof(double));
+			break;
+		}
+	}
+	unlock(&atom->Lock);
+	
+	return n;
+}
+
+/* Free an atom that is no longer in any atomspace, with its values */
+void
+atom_free(Atom *atom)
+{
+	CogValue *cv, *next;
+	
+	if(atom == nil)
+		return;
+	
+	for(cv = atom->values; cv != nil; cv = next) {
+		next = cv->next;
+		free(cv->v);
+		free(cv);
+	}
+	free(atom->outgoing);
+	free(atom->name);
+	free(atom);
+}
+
+/* Delete every atom in an atomspace */
+void
+atomspace_clear(AtomSpace *as)
+{
+	Atom *atom, *next, *list;
+	int i, n;
+	
+	if(as == nil)
+		return;
+	
+	/* unhook all hash chains under the lock, free afterwards */
+	list = nil;
+	n = 0;
+	lock(&as->Lock);
+	for(i = 0; i < as->maxatoms; i++) {
+		for(atom = as->atoms[i]; atom != nil; atom = next) {
+			next = atom->next;
+			atom->next = list;
+			list = atom;
+			n++;
+		}
+		as->atoms[i] = nil;
+	}
+	as->natoms = 0;
+	as->next_id = 1;
+	unlock(&as->Lock);
+	
+	for(atom = list; atom != nil; atom = next) {
+		next = atom->next;
+		atom_free(atom);
+	}
+	
+	lock(&opencog_lock);
+	opencog_kernel.total_atoms -= n;
+	unlock(&opencog_lock);
+}
+
 /* Create goal */
 Goal*
 goal_create(ulong id, char *description, float urgency, float importance)
@@ -126,9 +261,7 @@ goal_create(ulong id, char *description, float urgency, float importance)
 	strcpy(goal->description, description);
 	goal->urgency = urgency;
 	goal->importance = importance;
-	goal->satisfaction.strength = 0.0;
-	goal->satisfaction.confidence = 0.0;
-	goal->satisfaction.count = 0.0;
+	goal->satisfaction = 0.0;
 	goal->target = nil;
 	goal->subgoals = nil;
 	goal->next = nil;
@@ -180,7 +313,7 @@ reasoner_create(AtomSpace *as, PatternMatcher *pm)
 	re->pm = pm;
 	re->goals = nil;
 	re->inference_steps = 100;
-	re->confidence_threshold = 0.1;
+	re->weight_threshold = 0.1;
 	re->last_cycle = 0;
 	
 	return re;
@@ -258,36 +391,33 @@ reasoning_cycle(ReasoningEngine *re)
 	
 	lock(&re->Lock);
 	
-	/* Simple inference cycle - can be extended with more sophisticated algorithms */
-	for(i = 0; i < re->inference_steps && i < 10; i++) {
-		/* Pattern matching and inference */
-		inference_step(re);
-	}
+	/* Simple inference cycle: a bounded number of TLN steps */
+	for(i = 0; i < re->inference_steps && i < 10; i++)
+		tln_step(re);
 	
 	re->last_cycle = now;
 	unlock(&re->Lock);
 }
 
-/* Single inference step */
+/*
+ * Single TLN (Tensor Logic Network) step.
+ *
+ * In TLN a link type is a relation held as a tensor indexed by atoms and
+ * a link carries one weight.  A rule is a tensor equation: a join over the
+ * shared indices of its premises, a projection onto the indices of its
+ * conclusion, then a step at re->weight_threshold or a sigmoid.
+ *
+ * This is a stub: no rule is evaluated over the atomspace.  It only moves
+ * the single satisfaction weight of each goal towards 0.9.
+ */
 void
-inference_step(ReasoningEngine *re)
+tln_step(ReasoningEngine *re)
 {
-	/* Simplified inference - in a full implementation this would include:
-	 * - Forward chaining
-	 * - Backward chaining  
-	 * - Probabilistic inference
-	 * - Attention allocation
-	 * - Goal pursuit
-	 */
-	
-	/* For now, just update goal satisfaction based on atomspace state */
 	Goal *goal;
+	
 	for(goal = re->goals; goal != nil; goal = goal->next) {
-		/* Simple satisfaction update */
-		if(goal->satisfaction.strength < 0.9) {
-			goal->satisfaction.strength += 0.01;
-			goal->satisfaction.confidence += 0.005;
-		}
+		if(goal->satisfaction < 0.9)
+			goal->satisfaction += 0.01;
 	}
 }
 
