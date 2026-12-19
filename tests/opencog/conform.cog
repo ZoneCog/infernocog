@@ -1,0 +1,76 @@
+# Conformance script for the opencog file interface.
+# Each line is "file [request]"; conform.out is the transcript every
+# implementation must produce (Plan 9: cogsrv -t; Inferno: cog -f).
+
+# atoms: adding, uniqueness, truth values
+atoms (Concept "cat")
+atoms (Inheritance (Concept "cat") (Concept "mammal") (stv 0.9 0.8))
+atoms (Inheritance (Concept "mammal") (Concept "animal") (stv 0.95 0.9))
+atoms (Inheritance (Concept "dog") (Concept "mammal") (stv 0.9 0.9)) (Concept "dog" (stv 0.2 0.5))
+atoms (Evaluation (Predicate "says") (List (Concept "cat") (Concept "me\"ow\\")))
+atoms (Concept "cat")
+stats
+atoms
+
+# errors
+atoms (Concept "cat"
+atoms Concept
+atoms (Concept "x" (stv 2 0.5))
+query (Inheritance $x
+query (Bind (Inheritance $x (Concept "mammal")))
+query (Bind (Inheritance $x (Concept "mammal")) (Similarity $x $y))
+pln backward
+pln revise (Concept "unicorn" (stv 0.5 0.5))
+ecan stimulate (Concept "unicorn") 10
+ecan stimulate (Concept "cat") 0
+ecan stimulate (Concept "cat") 20000
+ctl bogus
+
+# pattern matching
+query (Inheritance $x (Concept "mammal"))
+query (Inheritance $x $y)
+query (And (Inheritance $x $y) (Inheritance $y $z))
+query (Inheritance (Concept "cat") (Concept "mammal"))
+query (Inheritance (Concept "cat") (Concept "animal"))
+query (Evaluation (Predicate "says") (List $who $what))
+query (Inheritance $x $x)
+query (Bind (Inheritance $x (Concept "mammal")) (Evaluation (Predicate "warm") $x (stv 1 0.7)))
+query (Evaluation (Predicate "warm") $x)
+
+# inference: deduction to a fixed point
+pln forward
+pln forward 5
+query (Inheritance (Concept "dog") (Concept "animal"))
+
+# inference: deduction with known term strengths, modus ponens
+atoms (Concept "rain" (stv 0.3 0.9)) (Concept "wet" (stv 0.4 0.9)) (Concept "slippery" (stv 0.25 0.9))
+atoms (Implication (Concept "rain") (Concept "wet") (stv 0.9 0.9))
+atoms (Implication (Concept "wet") (Concept "slippery") (stv 0.6 0.8))
+pln forward 3
+atoms (Implication (Concept "sun") (Concept "dry") (stv 0.8 0.9)) (Concept "sun" (stv 0.7 0.6))
+pln forward
+query (Concept "dry")
+
+# inference: revision
+pln revise (Concept "dry" (stv 0.9 0.5))
+pln revise (Concept "cat" (stv 0.6 0.3))
+
+# attention
+ecan
+ecan stimulate (Concept "cat") 1000
+ecan stimulate (Concept "sun") 300
+ecan stimulate (Concept "cat") 500
+ecan focus
+ecan spread
+ecan focus 4
+ecan spread
+ecan
+ecan rent
+ecan focus 3
+stats
+
+# the dump rebuilds the space
+atoms
+ctl clear
+stats
+atoms

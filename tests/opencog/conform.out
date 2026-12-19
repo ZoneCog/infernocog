@@ -1,0 +1,167 @@
+> atoms (Concept "cat")
+(Concept "cat")
+> atoms (Inheritance (Concept "cat") (Concept "mammal") (stv 0.9 0.8))
+(Inheritance (Concept "cat") (Concept "mammal") (stv 0.9000 0.8000))
+> atoms (Inheritance (Concept "mammal") (Concept "animal") (stv 0.95 0.9))
+(Inheritance (Concept "mammal") (Concept "animal") (stv 0.9500 0.9000))
+> atoms (Inheritance (Concept "dog") (Concept "mammal") (stv 0.9 0.9)) (Concept "dog" (stv 0.2 0.5))
+(Inheritance (Concept "dog") (Concept "mammal") (stv 0.9000 0.9000))
+(Concept "dog" (stv 0.2000 0.5000))
+> atoms (Evaluation (Predicate "says") (List (Concept "cat") (Concept "me\"ow\\")))
+(Evaluation (Predicate "says") (List (Concept "cat") (Concept "me\"ow\\")))
+> atoms (Concept "cat")
+(Concept "cat")
+> stats
+atoms 11
+nodes 6
+links 5
+funds 10000
+sti 0
+> atoms
+(Inheritance (Concept "cat") (Concept "mammal") (stv 0.9000 0.8000))
+(Inheritance (Concept "mammal") (Concept "animal") (stv 0.9500 0.9000))
+(Concept "dog" (stv 0.2000 0.5000))
+(Inheritance (Concept "dog") (Concept "mammal") (stv 0.9000 0.9000))
+(Evaluation (Predicate "says") (List (Concept "cat") (Concept "me\"ow\\")))
+> atoms (Concept "cat"
+> atoms Concept
+error: syntax error
+> atoms (Concept "x" (stv 2 0.5))
+error: syntax error
+> query (Inheritance $x
+error: syntax error
+> query (Bind (Inheritance $x (Concept "mammal")))
+error: Bind needs a pattern and a rewrite
+> query (Bind (Inheritance $x (Concept "mammal")) (Similarity $x $y))
+error: unbound variable
+> pln backward
+error: unknown request
+> pln revise (Concept "unicorn" (stv 0.5 0.5))
+error: no such atom
+> ecan stimulate (Concept "unicorn") 10
+error: no such atom
+> ecan stimulate (Concept "cat") 0
+error: bad amount
+> ecan stimulate (Concept "cat") 20000
+error: insufficient funds
+> ctl bogus
+error: unknown request
+> query (Inheritance $x (Concept "mammal"))
+$x=(Concept "cat")
+$x=(Concept "dog")
+> query (Inheritance $x $y)
+$x=(Concept "cat") $y=(Concept "mammal")
+$x=(Concept "mammal") $y=(Concept "animal")
+$x=(Concept "dog") $y=(Concept "mammal")
+> query (And (Inheritance $x $y) (Inheritance $y $z))
+$x=(Concept "cat") $y=(Concept "mammal") $z=(Concept "animal")
+$x=(Concept "dog") $y=(Concept "mammal") $z=(Concept "animal")
+> query (Inheritance (Concept "cat") (Concept "mammal"))
+(Inheritance (Concept "cat") (Concept "mammal") (stv 0.9000 0.8000))
+> query (Inheritance (Concept "cat") (Concept "animal"))
+> query (Evaluation (Predicate "says") (List $who $what))
+$who=(Concept "cat") $what=(Concept "me\"ow\\")
+> query (Inheritance $x $x)
+> query (Bind (Inheritance $x (Concept "mammal")) (Evaluation (Predicate "warm") $x (stv 1 0.7)))
+(Evaluation (Predicate "warm") (Concept "cat") (stv 1.0000 0.7000))
+(Evaluation (Predicate "warm") (Concept "dog") (stv 1.0000 0.7000))
+> query (Evaluation (Predicate "warm") $x)
+$x=(Concept "cat")
+$x=(Concept "dog")
+> pln forward
+(Inheritance (Concept "cat") (Concept "animal") (stv 0.8550 0.7200))
+(Inheritance (Concept "dog") (Concept "animal") (stv 0.8550 0.8100))
+> pln forward 5
+> query (Inheritance (Concept "dog") (Concept "animal"))
+(Inheritance (Concept "dog") (Concept "animal") (stv 0.8550 0.8100))
+> atoms (Concept "rain" (stv 0.3 0.9)) (Concept "wet" (stv 0.4 0.9)) (Concept "slippery" (stv 0.25 0.9))
+(Concept "rain" (stv 0.3000 0.9000))
+(Concept "wet" (stv 0.4000 0.9000))
+(Concept "slippery" (stv 0.2500 0.9000))
+> atoms (Implication (Concept "rain") (Concept "wet") (stv 0.9 0.9))
+(Implication (Concept "rain") (Concept "wet") (stv 0.9000 0.9000))
+> atoms (Implication (Concept "wet") (Concept "slippery") (stv 0.6 0.8))
+(Implication (Concept "wet") (Concept "slippery") (stv 0.6000 0.8000))
+> pln forward 3
+(Implication (Concept "rain") (Concept "slippery") (stv 0.5417 0.7200))
+> atoms (Implication (Concept "sun") (Concept "dry") (stv 0.8 0.9)) (Concept "sun" (stv 0.7 0.6))
+(Implication (Concept "sun") (Concept "dry") (stv 0.8000 0.9000))
+(Concept "sun" (stv 0.7000 0.6000))
+> pln forward
+(Concept "dry" (stv 0.5600 0.5400))
+> query (Concept "dry")
+(Concept "dry" (stv 0.5600 0.5400))
+> pln revise (Concept "dry" (stv 0.9 0.5))
+(Concept "dry" (stv 0.7164 0.6849))
+> pln revise (Concept "cat" (stv 0.6 0.3))
+(Concept "cat" (stv 0.6000 0.3000))
+> ecan
+> ecan stimulate (Concept "cat") 1000
+1000 (Concept "cat")
+> ecan stimulate (Concept "sun") 300
+300 (Concept "sun")
+> ecan stimulate (Concept "cat") 500
+1500 (Concept "cat")
+> ecan focus
+1500 (Concept "cat")
+300 (Concept "sun")
+> ecan spread
+funds 8200
+> ecan focus 4
+1200 (Concept "cat")
+240 (Concept "sun")
+75 (Inheritance (Concept "cat") (Concept "mammal"))
+75 (List (Concept "cat") (Concept "me\"ow\\"))
+> ecan spread
+funds 8200
+> ecan
+986 (Concept "cat")
+198 (Concept "sun")
+121 (Inheritance (Concept "cat") (Concept "mammal"))
+121 (Evaluation (Predicate "warm") (Concept "cat"))
+121 (Inheritance (Concept "cat") (Concept "animal"))
+120 (List (Concept "cat") (Concept "me\"ow\\"))
+96 (Implication (Concept "sun") (Concept "dry"))
+7 (Concept "mammal")
+7 (Concept "animal")
+7 (Predicate "warm")
+> ecan rent
+funds 8380
+> ecan focus 3
+888 (Concept "cat")
+179 (Concept "sun")
+109 (Inheritance (Concept "cat") (Concept "mammal"))
+> stats
+atoms 25
+nodes 12
+links 13
+funds 8380
+sti 1620
+> atoms
+(Concept "cat" (stv 0.6000 0.3000))
+(Inheritance (Concept "cat") (Concept "mammal") (stv 0.9000 0.8000))
+(Inheritance (Concept "mammal") (Concept "animal") (stv 0.9500 0.9000))
+(Concept "dog" (stv 0.2000 0.5000))
+(Inheritance (Concept "dog") (Concept "mammal") (stv 0.9000 0.9000))
+(Evaluation (Predicate "says") (List (Concept "cat") (Concept "me\"ow\\")))
+(Evaluation (Predicate "warm") (Concept "cat") (stv 1.0000 0.7000))
+(Evaluation (Predicate "warm") (Concept "dog") (stv 1.0000 0.7000))
+(Inheritance (Concept "cat") (Concept "animal") (stv 0.8550 0.7200))
+(Inheritance (Concept "dog") (Concept "animal") (stv 0.8550 0.8100))
+(Concept "rain" (stv 0.3000 0.9000))
+(Concept "wet" (stv 0.4000 0.9000))
+(Concept "slippery" (stv 0.2500 0.9000))
+(Implication (Concept "rain") (Concept "wet") (stv 0.9000 0.9000))
+(Implication (Concept "wet") (Concept "slippery") (stv 0.6000 0.8000))
+(Implication (Concept "rain") (Concept "slippery") (stv 0.5417 0.7200))
+(Concept "sun" (stv 0.7000 0.6000))
+(Concept "dry" (stv 0.7164 0.6849))
+(Implication (Concept "sun") (Concept "dry") (stv 0.8000 0.9000))
+> ctl clear
+> stats
+atoms 0
+nodes 0
+links 0
+funds 10000
+sti 0
+> atoms
