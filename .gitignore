@@ -96,3 +96,6 @@ y.debug
 /Nt/*/bin/styxtest.exe
 Linux/386/lib/*.a
 Linux/386/bin/*
+
+# Windows download markers; a colon in a file name breaks checkout on Windows
+*:Zone.Identifier
