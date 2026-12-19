@@ -44,6 +44,8 @@ TARG=\
 	chmod.dis\
 	cleanname.dis\
 	cmp.dis\
+	cog.dis\
+	cogfs.dis\
 	comm.dis\
 	cook.dis\
 	cprof.dis\
@@ -222,6 +224,7 @@ dbfs.dis: $MODDIR/styxservers.m
 rawdbfs.dis: $MODDIR/styxservers.m
 import.dis:	$MODDIR/encoding.m $MODDIR/factotum.m
 basename.dis: $MODDIR/names.m
+cogfs.dis:	$MODDIR/styxservers.m $MODDIR/opencog.m
 cleanname.dis: $MODDIR/names.m
 vacfs.dis:	$MODDIR/vac.m $MODDIR/venti.m
 vacget.dis:	$MODDIR/vac.m $MODDIR/venti.m
