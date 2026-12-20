@@ -1,3 +1,9 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
 # FreeType source tree (downloaded at build time, not vendored)
 /libfreetype/libfreetype/
 
