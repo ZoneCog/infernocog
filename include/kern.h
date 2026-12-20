@@ -624,8 +624,13 @@ extern	void	werrstr(char*, ...);
 
 extern char *argv0;
 #ifndef USED
+#ifdef __GNUC__
 /* Plan 9's USED macro - supports multiple arguments to suppress unused warnings */
 #define USED(x, ...) ((void)((x), ##__VA_ARGS__))
+#else
+/* the Plan 9 compilers (8c and the rest) building the native kernel */
+#define USED(x) if(x){}else{}
+#endif
 #endif
 #ifndef SET
 #define SET(x) ((x) = 0)
@@ -642,7 +647,7 @@ extern char *argv0;
 				_argc = 0;\
 				while(*_args && (_args += chartorune(&_argc, _args)))\
 				switch(_argc)
-#define	ARGEND		SET(_argt);USED(_argt,_argc,_args);}USED(argv, argc);
+#define	ARGEND		SET(_argt);USED(_argt);USED(_argc);USED(_args);}USED(argv);USED(argc);
 #define	ARGF()		(_argt=_args, _args="",\
 				(*_argt? _argt: argv[1]? (argc--, *++argv): 0))
 #define	EARGF(x)	(_argt=_args, _args="",\

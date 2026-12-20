@@ -341,3 +341,5 @@ float		string_similarity(char*, char*);
 void		opencog_stats(void);
 void		proc_cognitive_init(Proc*);
 void		proc_cognitive_cleanup(Proc*);
+vlong		nsec(void);
+double		strtod(char*, char**);

@@ -349,10 +349,12 @@ cognitive_schedule(void)
 	Proc *p;
 	CognitiveState *cs;
 	vlong now = nsec();
+	int i;
 	
 	/* Iterate through all processes and update cognitive states */
-	for(p = procalloc.free; p != nil; p = p->qnext) {
-		if(p->cognitive == nil)
+	for(i = 0; i < conf.nproc; i++) {
+		p = proctab(i);
+		if(p->state == Dead || p->cognitive == nil)
 			continue;
 		
 		cs = p->cognitive;

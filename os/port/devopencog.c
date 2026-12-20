@@ -39,6 +39,27 @@ opencogreset(void)
 {
 }
 
+/*
+ * the cognitive scheduler pass uses floating point, so it runs in its
+ * own kernel process rather than in the scheduler, which has no current
+ * process to hold the FPU state
+ */
+static void
+cogschedproc(void *a)
+{
+	USED(a);
+	for(;;){
+		tsleep(&up->sleep, return0, nil, 100);
+		cognitive_schedule();
+	}
+}
+
+static void
+opencogdevinit(void)
+{
+	kproc("cogsched", cogschedproc, nil, 0);
+}
+
 static void
 opencogshutdown(void)
 {
@@ -78,7 +99,7 @@ static long
 opencogread(Chan *c, void *a, long n, vlong offset)
 {
 	char *s, *e, *se;
-	int x;
+	int i, x;
 	Proc *p;
 	
 	switch((ulong)c->qid.path) {
@@ -104,7 +125,8 @@ opencogread(Chan *c, void *a, long n, vlong offset)
 		
 		se = seprint(se, e, "\nProcess Cognitive States:\n");
 		x = 0;
-		for(p = procalloc.arena; p < procalloc.arena + conf.nproc; p++) {
+		for(i = 0; i < conf.nproc; i++) {
+			p = proctab(i);
 			if(p->state == Dead || p->cognitive == nil)
 				continue;
 			x++;
@@ -331,7 +353,7 @@ Dev opencogdevtab = {
 	"opencog",
 
 	opencogreset,
-	devinit,
+	opencogdevinit,
 	opencogshutdown,
 	opencogattach,
 	opencogwalk,
