@@ -4,6 +4,9 @@ __pycache__/
 *$py.class
 .pytest_cache/
 
+# FreeType source tree (downloaded at build time, not vendored)
+/libfreetype/libfreetype/
+
 # object files, libraries, etc
 *.[8qkv5967o]
 *.obj
@@ -59,6 +62,12 @@ y.debug
 
 # initial mk from makemk.sh
 /utils/mk/mk
+
+# build artifacts from makemk.sh and mk install
+/[A-Z]*/*/bin/mk
+/[A-Z]*/*/include/
+# except the hand-written Linux emu.h which must not use the Plan9 Xup pattern
+!/Linux/386/include/emu.h
 
 # no binaries are committed for any of the netbsd ports
 # can be deleted if wildcard from the comment below is enabled

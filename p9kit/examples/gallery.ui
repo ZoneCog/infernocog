@@ -1,0 +1,84 @@
+# Every element in one window.  kit view examples/gallery.ui
+window 860 600 title='kit gallery'
+
+col gap=0
+	row pad=10,16 gap=10 bg=surface border=bottom
+		icon icon=menu tone=muted
+		label text='kit gallery' style=title
+		spacer
+		field id=search w=220 hint=Search icon=search
+		button id=add text=New variant=primary icon=plus
+		button id=more icon=settings variant=ghost
+	tabs id=tabs items='Controls|Lists|Cards' for=pages
+	stack id=pages grow=1
+		col pad=16 gap=16
+			label text=Buttons style=bold tone=muted
+			row gap=10
+				button id=b1 text=Primary variant=primary
+				button id=b2 text=Secondary
+				button id=b3 text=Ghost variant=ghost
+				button id=b4 text=Delete variant=danger icon=trash
+				button id=b5 text=Disabled disabled=1
+				button id=b6 icon=refresh
+				button id=b7 text=Send icon=send
+			label text='On and off' style=bold tone=muted
+			row gap=24
+				check id=c1 text='Remember me' on=1
+				check id=c2 text='Subject only'
+				switch id=s1 text='Notifications' on=1
+				switch id=s2 text='Sync'
+			label text='Text and values' style=bold tone=muted
+			row gap=10
+				field id=f1 w=240 text='Editable text'
+				field id=f2 w=200 hint='With a hint'
+				field id=f3 w=160 text=Disabled disabled=1
+			row gap=16
+				slider id=vol value=40 w=260
+				label id=volv text=40 tone=muted
+			label text=Icons style=bold tone=muted
+			row gap=14
+				icon icon=mail
+				icon icon=inbox
+				icon icon=send
+				icon icon=reply
+				icon icon=archive
+				icon icon=trash
+				icon icon=edit
+				icon icon=folder
+				icon icon=file
+				icon icon=star
+				icon icon=home
+				icon icon=user
+				icon icon=info tone=primary
+				icon icon=alert tone=danger
+				icon icon=download
+				icon icon=upload
+				icon icon=sun
+				icon icon=star size=28 tone=primary
+		row pad=16 gap=16
+			list id=people w=300 items='Ada Lovelace|Ken Thompson|Rob Pike|Dennis Ritchie|Doug McIlroy|Brian Kernighan|Russ Cox|Sape Mullender|Phil Winterbottom|Tom Duff|Dave Presotto|Bjarne' value=2
+			list id=mail grow=1 cols=180,0 items=@gallery.txt
+		row pad=24 gap=24 align=start
+			card w=250
+				label text=Storage style=title
+				label text='12.4 GB of 50 GB used' tone=muted
+				slider id=quota value=25 disabled=1
+				row
+					spacer
+					button id=manage text=Manage
+			card w=250 elevation=2
+				label text=Backups style=title
+				label text='Last run 6 hours ago' tone=muted
+				switch id=auto text='Run daily' on=1
+				row
+					spacer
+					button id=backup text='Back up now' variant=primary
+			card w=250 elevation=3
+				label text='Danger zone' style=title tone=danger
+				label text='This cannot be undone.' tone=muted
+				row
+					spacer
+					button id=purge text='Purge mail' variant=danger icon=trash
+	row pad=8,16 gap=8 bg=surface border=top
+		icon icon=info tone=muted size=16
+		label id=status text='Tab moves the focus; Space presses.' tone=muted grow=1

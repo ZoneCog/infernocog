@@ -1,0 +1,15 @@
+# For Plan 9 proper (4th edition, 9front, cogplan9).  NOT YET RUN on a real system.
+# Copy src/ to /sys/src/libkit and include/kit.h to /sys/include/kit.h, then:
+#	mk -f mkfile.plan9 install
+# The only source file that differs from the plan9port build is the platform file.
+</$objtype/mkfile
+
+LIB=/$objtype/lib/libkit.a
+OFILES=\
+	util.$O theme.$O theme_data.$O icons_data.$O paint.$O kit.$O layout.$O event.$O run.$O\
+	plat_plan9.$O classes.$O\
+	w_box.$O w_basic.$O w_button.$O w_field.$O w_toggle.$O w_slider.$O w_list.$O w_tabs.$O
+
+HFILES=/sys/include/kit.h impl.h
+
+</sys/src/cmd/mksyslib

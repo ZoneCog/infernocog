@@ -7,6 +7,10 @@ on:
     branches: [ main, develop ]
   workflow_dispatch:
 
+env:
+  # Opt into Node.js 24 for all actions before the June 16 2026 forced migration
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   build-inferno:
     name: Build Inferno OS
@@ -22,18 +26,19 @@ jobs:
           
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           submodules: recursive
       
       - name: Set up build environment
         run: |
+          sudo dpkg --add-architecture i386
           sudo apt-get update
           sudo apt-get install -y \
-            gcc \
-            libc6-dev \
-            libx11-dev \
-            libxext-dev \
+            gcc gcc-multilib \
+            libc6-dev-i386 \
+            libx11-dev:i386 \
+            libxext-dev:i386 \
             build-essential
       
       - name: Configure mkconfig for CI
@@ -41,10 +46,21 @@ jobs:
           cd ${{ github.workspace }}
           
           # Set up mkconfig with proper paths for CI
-          sed -i 's|ROOT=/usr/inferno|ROOT=${{ github.workspace }}|' mkconfig
+          # Replace ROOT= regardless of the current value (handles both default and previously-hardcoded paths)
+          sed -i 's|^ROOT=.*|ROOT=${{ github.workspace }}|' mkconfig
           sed -i 's|SYSHOST=Plan9|SYSHOST=${{ matrix.syshost }}|' mkconfig
           sed -i 's|#OBJTYPE=386|OBJTYPE=${{ matrix.objtype }}|' mkconfig
           sed -i 's|OBJTYPE=\$objtype|OBJTYPE=${{ matrix.objtype }}|' mkconfig
+
+          # emu/port sources require $ROOT/$SYSTARG/$OBJTYPE/include/emu.h.
+          # If the repo already ships a host-specific emu.h (e.g. Linux/386),
+          # use it as-is; otherwise fall back to the Plan9 header for the same
+          # architecture.
+          mkdir -p "${{ github.workspace }}/${{ matrix.syshost }}/${{ matrix.objtype }}/include"
+          if [ ! -f "${{ github.workspace }}/${{ matrix.syshost }}/${{ matrix.objtype }}/include/emu.h" ]; then
+            cp "${{ github.workspace }}/Plan9/${{ matrix.objtype }}/include/emu.h" \
+               "${{ github.workspace }}/${{ matrix.syshost }}/${{ matrix.objtype }}/include/emu.h"
+          fi
           
           echo "Updated mkconfig:"
           cat mkconfig
@@ -64,6 +80,19 @@ jobs:
           # Restore any version-controlled binaries that might have been overwritten
           git restore ${{ matrix.syshost }}/${{ matrix.objtype }}/bin/data2c ${{ matrix.syshost }}/${{ matrix.objtype }}/bin/iyacc ${{ matrix.syshost }}/${{ matrix.objtype }}/bin/mkext 2>/dev/null || true
       
+      - name: Download FreeType source
+        run: |
+          # FreeType 2.13.2 source is required by libfreetype/mkfile but not vendored in the repo.
+          # Download and extract it to libfreetype/libfreetype/ where the mkfile expects it.
+          cd ${{ github.workspace }}/libfreetype
+          curl -L "https://download.savannah.gnu.org/releases/freetype/freetype-2.13.2.tar.xz" \
+               -o freetype-2.13.2.tar.xz
+          echo "12991c4e55c506dd7f9b765933e62fd2be2e06d421505d7950a132e4f1bb484d  freetype-2.13.2.tar.xz" \
+               | sha256sum -c -
+          tar xf freetype-2.13.2.tar.xz
+          mv freetype-2.13.2 libfreetype
+          rm freetype-2.13.2.tar.xz
+
       - name: Build system libraries and tools
         run: |
           cd ${{ github.workspace }}
@@ -93,7 +122,13 @@ jobs:
       - name: Verify git state is clean
         run: |
           cd ${{ github.workspace }}
-          
+
+          # Restore mkconfig to its committed state: the Configure step mutates
+          # ROOT= (and potentially SYSHOST/OBJTYPE) with sed -i so that the build
+          # can find files at the runner path.  Those changes must not be counted
+          # as dirty working-tree modifications.
+          git restore mkconfig
+
           # Check for uncommitted changes
           if ! git diff --quiet; then
             echo 'ERROR: Git working directory was not clean after build'
@@ -118,7 +153,7 @@ jobs:
           fi
       
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: inferno-build-${{ matrix.syshost }}-${{ matrix.objtype }}
           path: |
@@ -132,20 +167,21 @@ jobs:
     
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       
       - name: Run Python tests
         run: |
           cd ${{ github.workspace }}/python
+          mkdir -p test-results
           python3 tests/run_tests.py
       
       - name: Upload test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: python-test-results
@@ -159,12 +195,12 @@ jobs:
     
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           submodules: recursive
       
       - name: Download build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: inferno-build-Linux-386
           path: Linux/386/
@@ -184,7 +220,7 @@ jobs:
           cd ${{ github.workspace }}
           
           # Configure mkconfig
-          sed -i 's|ROOT=/usr/inferno|ROOT=${{ github.workspace }}|' mkconfig
+          sed -i 's|^ROOT=.*|ROOT=${{ github.workspace }}|' mkconfig
           sed -i 's|SYSHOST=Plan9|SYSHOST=Linux|' mkconfig
           sed -i 's|#OBJTYPE=386|OBJTYPE=386|' mkconfig
           sed -i 's|OBJTYPE=\$objtype|OBJTYPE=386|' mkconfig
@@ -227,18 +263,18 @@ jobs:
     
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           submodules: recursive
       
       - name: Download build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: inferno-build-Linux-386
           path: Linux/386/
       
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       
@@ -253,7 +289,7 @@ jobs:
             build-essential
           
           # Configure mkconfig
-          sed -i 's|ROOT=/usr/inferno|ROOT=${{ github.workspace }}|' mkconfig
+          sed -i 's|^ROOT=.*|ROOT=${{ github.workspace }}|' mkconfig
           sed -i 's|SYSHOST=Plan9|SYSHOST=Linux|' mkconfig
           sed -i 's|#OBJTYPE=386|OBJTYPE=386|' mkconfig
           sed -i 's|OBJTYPE=\$objtype|OBJTYPE=386|' mkconfig
@@ -287,16 +323,16 @@ jobs:
           cd ${{ github.workspace }}
           echo "# Test Report" > test-report.md
           echo "" >> test-report.md
-          echo "## Build Status: ✅ PASSED" >> test-report.md
-          echo "## Python Tests: ✅ PASSED" >> test-report.md
-          echo "## Integration Tests: ✅ PASSED" >> test-report.md
+          echo "## Build Status: PASSED" >> test-report.md
+          echo "## Python Tests: PASSED" >> test-report.md
+          echo "## Integration Tests: PASSED" >> test-report.md
           echo "" >> test-report.md
           echo "Build completed successfully on $(date)" >> test-report.md
           
           cat test-report.md
       
       - name: Upload test report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: integration-test-report
           path: test-report.md

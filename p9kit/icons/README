@@ -1,0 +1,17 @@
+Icon sources.  One file per icon, named <name>.icon.
+
+An icon is drawn on a 24 by 24 grid with strokes 2 units wide and round
+ends, one shape per line:
+
+	line   x1 y1 x2 y2
+	poly   x1 y1 x2 y2 x3 y3 ...     connected lines
+	circle cx cy r
+	arc    cx cy r a0 a1             degrees, clockwise from 3 o'clock
+	rect   x y w h r                 outline with corner radius r
+	dot    x y r                     a filled disc
+
+Keep shapes inside 3..21 so strokes are not cut off.  After adding or
+changing a file run mk icons (or tools/mkdata) to regenerate
+src/icons_data.c; the icon is then available as icon=<name> in layouts
+and through kicon() in C.  The library scales it to whatever pixel size
+is asked for, so there is nothing to export.

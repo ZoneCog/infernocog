@@ -1,0 +1,24 @@
+# The built-in dark theme.  src/theme_data.c is generated from themes/*.theme.
+font /mnt/font/DejaVuSans/10a/font
+bold /mnt/font/DejaVuSans-Bold/10a/font
+title /mnt/font/DejaVuSans-Bold/13a/font
+radius 6
+control 30
+space 4
+bg 17191E
+surface 1F2228
+raised 2A2E37
+border 3A404C
+text E3E6EC
+muted 8C95A4
+primary 61AFEF
+primaryhover 7CBDF3
+onprimary 0E1420
+danger E5646E
+ondanger 1B0E10
+hover 2F3440
+press 3A4050
+field 121418
+select 28466B
+onselect FFFFFF
+focus 9CCBF5
