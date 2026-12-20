@@ -44,6 +44,7 @@ typedef struct Walkqid	Walkqid;
 typedef struct Atom	Atom;
 typedef struct AtomSpace	AtomSpace;
 typedef struct CognitiveState	CognitiveState;
+typedef struct CogValue	CogValue;
 typedef struct Goal	Goal;
 typedef struct OpenCogKernel	OpenCogKernel;
 typedef struct PatternMatcher	PatternMatcher;
@@ -660,12 +661,13 @@ enum AtomType
 	SATISFACTION_LINK
 };
 
-/* Truth values for uncertain reasoning */
-struct TruthValue
+/* Generic value attached to an atom under a key atom: a vector of floats */
+struct CogValue
 {
-	float strength;		/* confidence in truth */
-	float confidence;	/* confidence in strength */
-	float count;		/* evidence count */
+	struct Atom*	key;		/* key atom, compared by identity */
+	int		n;		/* number of elements */
+	double*		v;		/* elements */
+	struct CogValue*	next;	/* next value on the same atom */
 };
 
 /* Atomic knowledge representation */
@@ -674,7 +676,7 @@ struct Atom
 	ulong		id;		/* unique atom identifier */
 	int		type;		/* AtomType */
 	char*		name;		/* atom name/label */
-	struct TruthValue	tv;	/* truth value */
+	struct CogValue*	values;	/* key -> value list */
 	struct Atom**	outgoing;	/* outgoing links */
 	int		arity;		/* number of outgoing links */
 	struct Atom*	next;		/* hash chain */
@@ -701,7 +703,7 @@ struct Goal
 	char*		description;	/* goal description */
 	float		urgency;	/* goal urgency (0.0-1.0) */
 	float		importance;	/* goal importance (0.0-1.0) */
-	struct TruthValue	satisfaction; /* goal satisfaction level */
+	float		satisfaction;	/* goal satisfaction weight (0.0-1.0) */
 	struct Atom*	target;		/* target atom */
 	struct Goal*	subgoals;	/* linked list of subgoals */
 	struct Goal*	next;		/* next goal in queue */
@@ -728,7 +730,7 @@ struct ReasoningEngine
 	struct PatternMatcher*	pm;		/* pattern matcher */
 	struct Goal*		goals;		/* goal queue */
 	int		inference_steps;	/* steps per cycle */
-	float		confidence_threshold;	/* minimum confidence */
+	float		weight_threshold;	/* step threshold on a derived weight */
 	vlong		last_cycle;		/* last reasoning cycle */
 };
 

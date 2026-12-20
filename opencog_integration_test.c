@@ -9,24 +9,25 @@
 #include <time.h>
 
 /* Simplified kernel structures for demonstration */
-typedef struct TruthValue TruthValue;
+typedef struct CogValue CogValue;
 typedef struct Atom Atom;
 typedef struct AtomSpace AtomSpace;
 typedef struct Goal Goal;
 typedef struct CognitiveState CognitiveState;
 typedef struct OpenCogKernel OpenCogKernel;
 
-struct TruthValue {
-    float strength;
-    float confidence;
-    float count;
+struct CogValue {
+    Atom *key;
+    int n;
+    double *v;
+    CogValue *next;
 };
 
 struct Atom {
     unsigned long id;
     int type;
     char *name;
-    TruthValue tv;
+    CogValue *values;
     Atom **outgoing;
     int arity;
     Atom *next;
@@ -44,7 +45,7 @@ struct Goal {
     char *description;
     float urgency;
     float importance;
-    TruthValue satisfaction;
+    float satisfaction;
     Goal *next;
 };
 
@@ -71,7 +72,9 @@ static OpenCogKernel opencog_kernel;
 
 /* Function prototypes */
 AtomSpace* atomspace_create(int maxatoms);
-Atom* atom_create(AtomSpace *as, int type, char *name, TruthValue *tv);
+Atom* atom_create(AtomSpace *as, int type, char *name);
+int atom_setvalue(Atom *atom, Atom *key, double *v, int n);
+int atom_getvalue(Atom *atom, Atom *key, double *v, int max);
 Goal* goal_create(unsigned long id, char *description, float urgency, float importance);
 CognitiveState* cognitive_create(void);
 void reasoning_cycle(void);
@@ -88,7 +91,7 @@ AtomSpace* atomspace_create(int maxatoms) {
     return as;
 }
 
-Atom* atom_create(AtomSpace *as, int type, char *name, TruthValue *tv) {
+Atom* atom_create(AtomSpace *as, int type, char *name) {
     if (!as || !name) return NULL;
     
     Atom *atom = malloc(sizeof(Atom));
@@ -96,14 +99,7 @@ Atom* atom_create(AtomSpace *as, int type, char *name, TruthValue *tv) {
     atom->type = type;
     atom->name = strdup(name);
     
-    if (tv) {
-        atom->tv = *tv;
-    } else {
-        atom->tv.strength = 0.5;
-        atom->tv.confidence = 0.1;
-        atom->tv.count = 1.0;
-    }
-    
+    atom->values = NULL;
     atom->outgoing = NULL;
     atom->arity = 0;
     
@@ -118,15 +114,61 @@ Atom* atom_create(AtomSpace *as, int type, char *name, TruthValue *tv) {
     return atom;
 }
 
+/* Set the value under key to a copy of v[0..n-1]; NULL v or n <= 0 removes it */
+int atom_setvalue(Atom *atom, Atom *key, double *v, int n) {
+    CogValue *cv, **l;
+    
+    if (!atom || !key) return -1;
+    
+    for (l = &atom->values; (cv = *l) != NULL; l = &cv->next)
+        if (cv->key == key) break;
+    
+    if (!v || n <= 0) {
+        if (cv) {
+            *l = cv->next;
+            free(cv->v);
+            free(cv);
+        }
+        return 0;
+    }
+    
+    if (!cv) {
+        cv = malloc(sizeof(CogValue));
+        cv->key = key;
+        cv->v = NULL;
+        cv->next = atom->values;
+        atom->values = cv;
+    }
+    free(cv->v);
+    cv->v = malloc(n * sizeof(double));
+    memcpy(cv->v, v, n * sizeof(double));
+    cv->n = n;
+    return 0;
+}
+
+/* Copy up to max elements of the value under key; returns its length, 0 if none */
+int atom_getvalue(Atom *atom, Atom *key, double *v, int max) {
+    CogValue *cv;
+    
+    if (!atom || !key) return 0;
+    
+    for (cv = atom->values; cv != NULL; cv = cv->next) {
+        if (cv->key == key) {
+            if (v && max > 0)
+                memcpy(v, cv->v, (cv->n < max ? cv->n : max) * sizeof(double));
+            return cv->n;
+        }
+    }
+    return 0;
+}
+
 Goal* goal_create(unsigned long id, char *description, float urgency, float importance) {
     Goal *goal = malloc(sizeof(Goal));
     goal->id = id;
     goal->description = strdup(description);
     goal->urgency = urgency;
     goal->importance = importance;
-    goal->satisfaction.strength = 0.0;
-    goal->satisfaction.confidence = 0.0;
-    goal->satisfaction.count = 0.0;
+    goal->satisfaction = 0.0;
     goal->next = NULL;
     return goal;
 }
@@ -195,19 +237,39 @@ int main(void) {
     
     /* Create atoms in global knowledge base */
     printf("3. Creating atoms in kernel-level atomspace...\n");
-    TruthValue tv = {0.8, 0.6, 5.0};
-    
-    atom_create(opencog_kernel.global_space, 1, "self", &tv);
-    atom_create(opencog_kernel.global_space, 1, "world", &tv);
-    atom_create(opencog_kernel.global_space, 1, "intelligence", &tv);
-    atom_create(opencog_kernel.global_space, 1, "consciousness", &tv);
-    atom_create(opencog_kernel.global_space, 2, "thinks(self, world)", &tv);
-    atom_create(opencog_kernel.global_space, 2, "understands(self, intelligence)", &tv);
+    atom_create(opencog_kernel.global_space, 1, "self");
+    atom_create(opencog_kernel.global_space, 1, "world");
+    atom_create(opencog_kernel.global_space, 1, "intelligence");
+    atom_create(opencog_kernel.global_space, 1, "consciousness");
+    Atom *thinks = atom_create(opencog_kernel.global_space, 2, "thinks(self, world)");
+    atom_create(opencog_kernel.global_space, 2, "understands(self, intelligence)");
     
     /* Create atoms in process-local atomspaces */
-    atom_create(proc1->local_space, 1, "process_identity", &tv);
-    atom_create(proc2->local_space, 1, "resource_optimization", &tv); 
-    atom_create(proc3->local_space, 1, "distributed_coordination", &tv);
+    atom_create(proc1->local_space, 1, "process_identity");
+    atom_create(proc2->local_space, 1, "resource_optimization"); 
+    atom_create(proc3->local_space, 1, "distributed_coordination");
+    
+    /* Attach a value to an atom under a key atom, read it back, remove it */
+    Atom *key = atom_create(opencog_kernel.global_space, 1, "weight");
+    double in[2] = {0.8, 0.25}, out[2] = {0.0, 0.0};
+    
+    if (atom_getvalue(thinks, key, out, 2) != 0) {
+        printf("FAIL: value present before it was set\n");
+        return 1;
+    }
+    atom_setvalue(thinks, key, in, 2);
+    in[0] = 0.5;
+    atom_setvalue(thinks, key, in, 1);
+    if (atom_getvalue(thinks, key, out, 2) != 1 || out[0] != 0.5 || out[1] != 0.0) {
+        printf("FAIL: value read back differs from value set\n");
+        return 1;
+    }
+    atom_setvalue(thinks, key, NULL, 0);
+    if (atom_getvalue(thinks, key, out, 2) != 0 || thinks->values != NULL) {
+        printf("FAIL: value still present after removal\n");
+        return 1;
+    }
+    printf("✓ Values set, replaced, read back and removed on an atom\n");
     
     printf("✓ Created %lld atoms across distributed atomspaces\n\n", opencog_kernel.total_atoms);
     

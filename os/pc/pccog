@@ -1,0 +1,113 @@
+# pccog - a native Inferno test kernel with the OpenCog device (#O).
+# tests/native-qemu/build-and-boot.sh builds it and boots it in QEMU
+# with the console on the serial line.  Its init (os/init/cogtest.b)
+# reads #O, runs the Limbo cogfs and its conformance script, and, on
+# QEMU's user network (RTL8139), mounts cogfsd from the host.
+dev
+	root
+	cons
+	arch
+	env
+	mnt
+	pipe
+	prog
+	rtc
+	srv
+	dup
+	opencog
+
+	ip	bootp ip ipv6 ipaux iproute arp netlog ptclbsum386 iprouter plan9 nullmedium pktmedium
+	ether		netif netaux
+
+	uart
+
+ip
+	tcp
+	udp
+	ipifc
+	icmp
+	icmp6
+
+lib
+	interp
+	keyring
+	sec
+	mp
+	math
+	kern
+
+link
+	ether8139	pci
+	ethermedium
+	loopbackmedium
+
+misc
+	uarti8250
+
+mod
+	sys
+	keyring
+	math
+
+init
+	cogtest
+
+code
+	int kernel_pool_pcnt = 10;
+	int main_pool_pcnt = 40;
+	int heap_pool_pcnt = 20;
+	int image_pool_pcnt = 0;
+	int cflag=0;
+	int swcursor=0;
+	int consoleprint=1;
+	void screeninit(void){}
+
+port
+	alarm
+	alloc
+	allocb
+	chan
+	dev
+	dial
+	dis
+	discall
+	exception
+	exportfs
+	inferno
+	latin1
+	nocache
+	nodynld
+	opencog
+	parse
+	pgrp
+	print
+	proc
+	qio
+	qlock
+	random
+	sysfile
+	taslock
+	xalloc
+
+root
+	/chan	/
+	/dev	/
+	/dis
+	/env	/
+	/fd	/
+	/n
+	/n/cog
+	/n/cogfsd
+	/net	/
+	/prog	/
+	/dis/lib
+	/osinit.dis
+	/dis/cogfs.dis
+	/dis/cog.dis
+	/dis/lib/arg.dis
+	/dis/lib/styx.dis
+	/dis/lib/styxservers.dis
+	/dis/lib/nametree.dis
+	/dis/lib/opencog.dis
+	/tests/opencog/conform.cog
+	/tests/opencog/conform.out

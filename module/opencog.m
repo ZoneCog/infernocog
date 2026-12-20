@@ -1,6 +1,6 @@
 #
 # opencog for Inferno: a small AtomSpace with pattern matching,
-# PLN-style inference and ECAN-style attention.
+# tensor-logic inference and ECAN-style attention.
 #
 # cogfs(4) serves a Space as files; the same files, requests and
 # replies are implemented in C for Plan 9 (cogplan9: sys/src/cmd/opencog).
@@ -14,13 +14,12 @@ Opencog: module
 	Maxvar:	con 32;
 
 	# files served; also the kinds of conversation
-	Fctl, Fatoms, Fquery, Fpln, Fecan, Fstats, Nfile: con iota;
+	Fctl, Fatoms, Fquery, Ftln, Fecan, Fstats, Nfile: con iota;
 
-	Tv: adt {
-		s:	real;	# strength
-		c:	real;	# confidence; 0 means no evidence
-
-		isdefault:	fn(tv: self Tv): int;
+	# a value of an atom: numbers kept under a key, which is an atom
+	Val: adt {
+		key:	cyclic ref Atom;
+		v:	array of real;
 	};
 
 	Atom: adt {
@@ -31,20 +30,25 @@ Opencog: module
 		out:	cyclic array of ref Atom;
 		in:	cyclic list of ref Atom;	# links that hold this atom
 		nin:	int;
-		tv:	Tv;
+		hasvar:	int;		# is or holds a Variable: a pattern, not a fact
+		vals:	cyclic list of ref Val;	# in the order their keys were first set
 		sti:	int;
 
-		text:	fn(a: self ref Atom, withtv: int): string;
+		text:	fn(a: self ref Atom): string;
+		settext:	fn(a: self ref Atom, key: ref Atom): string;
+		value:	fn(a: self ref Atom, key: ref Atom): ref Val;
+		setvalue:	fn(a: self ref Atom, key: ref Atom, v: array of real);
 	};
 
-	# a parsed expression, not (yet) in any space
+	# a parsed expression, not (yet) in any space.
+	# (FloatValue n ...) is not an atom: it has numbers and isval set.
 	Term: adt {
 		kind:	string;
 		name:	string;
 		isnode:	int;
 		kids:	cyclic array of ref Term;
-		hastv:	int;
-		tv:	Tv;
+		isval:	int;
+		num:	array of real;
 	};
 
 	Space: adt {
@@ -64,10 +68,12 @@ Opencog: module
 
 		# each returns the lines of its reply, or an error
 		query:	fn(sp: self ref Space, t: ref Term): (list of string, string);
-		pln:	fn(sp: self ref Space, req: string): (list of string, string);
+		tln:	fn(sp: self ref Space, req: string): (list of string, string);
 		ecan:	fn(sp: self ref Space, req: string): (list of string, string);
 		focus:	fn(sp: self ref Space, n: int): list of string;
 		dump:	fn(sp: self ref Space): list of string;
+		rules:	fn(sp: self ref Space): list of string;
+		weight:	fn(sp: self ref Space, a: ref Atom): array of real;
 		totalsti:	fn(sp: self ref Space): int;
 	};
 
@@ -88,7 +94,4 @@ Opencog: module
 	init:	fn();
 	filename:	fn(file: int): string;
 	parse:	fn(s: string, i: int): (ref Term, int);
-	deduction:	fn(ab, bc, b, c: Tv): Tv;
-	modusponens:	fn(a, ab: Tv): Tv;
-	revision:	fn(a, b: Tv): Tv;
 };

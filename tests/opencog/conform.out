@@ -1,32 +1,61 @@
 > atoms (Concept "cat")
 (Concept "cat")
-> atoms (Inheritance (Concept "cat") (Concept "mammal") (stv 0.9 0.8))
-(Inheritance (Concept "cat") (Concept "mammal") (stv 0.9000 0.8000))
-> atoms (Inheritance (Concept "mammal") (Concept "animal") (stv 0.95 0.9))
-(Inheritance (Concept "mammal") (Concept "animal") (stv 0.9500 0.9000))
-> atoms (Inheritance (Concept "dog") (Concept "mammal") (stv 0.9 0.9)) (Concept "dog" (stv 0.2 0.5))
-(Inheritance (Concept "dog") (Concept "mammal") (stv 0.9000 0.9000))
-(Concept "dog" (stv 0.2000 0.5000))
+> atoms (Inheritance (Concept "cat") (Concept "mammal"))
+(Inheritance (Concept "cat") (Concept "mammal"))
+> atoms (SetValue (Inheritance (Concept "cat") (Concept "mammal")) (Predicate "weight") (FloatValue 0.9))
+(SetValue (Inheritance (Concept "cat") (Concept "mammal")) (Predicate "weight") (FloatValue 0.9))
+> atoms (SetValue (Inheritance (Concept "mammal") (Concept "animal")) (Predicate "weight") (FloatValue 0.95))
+(SetValue (Inheritance (Concept "mammal") (Concept "animal")) (Predicate "weight") (FloatValue 0.95))
+> atoms (Inheritance (Concept "dog") (Concept "mammal")) (SetValue (Concept "dog") (Predicate "colour") (FloatValue 0.2 0.5 -1 1e3 2.50))
+(Inheritance (Concept "dog") (Concept "mammal"))
+(SetValue (Concept "dog") (Predicate "colour") (FloatValue 0.2 0.5 -1 1000 2.5))
 > atoms (Evaluation (Predicate "says") (List (Concept "cat") (Concept "me\"ow\\")))
 (Evaluation (Predicate "says") (List (Concept "cat") (Concept "me\"ow\\")))
 > atoms (Concept "cat")
 (Concept "cat")
 > stats
-atoms 11
-nodes 6
+atoms 13
+nodes 8
 links 5
 funds 10000
 sti 0
 > atoms
-(Inheritance (Concept "cat") (Concept "mammal") (stv 0.9000 0.8000))
-(Inheritance (Concept "mammal") (Concept "animal") (stv 0.9500 0.9000))
-(Concept "dog" (stv 0.2000 0.5000))
-(Inheritance (Concept "dog") (Concept "mammal") (stv 0.9000 0.9000))
+(Inheritance (Concept "cat") (Concept "mammal"))
+(Predicate "weight")
+(Inheritance (Concept "mammal") (Concept "animal"))
+(Inheritance (Concept "dog") (Concept "mammal"))
+(Predicate "colour")
 (Evaluation (Predicate "says") (List (Concept "cat") (Concept "me\"ow\\")))
+(SetValue (Inheritance (Concept "cat") (Concept "mammal")) (Predicate "weight") (FloatValue 0.9))
+(SetValue (Inheritance (Concept "mammal") (Concept "animal")) (Predicate "weight") (FloatValue 0.95))
+(SetValue (Concept "dog") (Predicate "colour") (FloatValue 0.2 0.5 -1 1000 2.5))
+> atoms (SetValue (Concept "dog") (Predicate "colour") (FloatValue 1 2 3))
+(SetValue (Concept "dog") (Predicate "colour") (FloatValue 1 2 3))
+> atoms (SetValue (Concept "dog") (Predicate "size") (FloatValue 0.333333333))
+(SetValue (Concept "dog") (Predicate "size") (FloatValue 0.333333))
+> query (Concept "dog")
+(Concept "dog")
+(SetValue (Concept "dog") (Predicate "colour") (FloatValue 1 2 3))
+(SetValue (Concept "dog") (Predicate "size") (FloatValue 0.333333))
+> atoms (SetValue (Concept "dog") (Predicate "colour") (FloatValue))
+(SetValue (Concept "dog") (Predicate "colour") (FloatValue))
+> query (Concept "dog")
+(Concept "dog")
+(SetValue (Concept "dog") (Predicate "size") (FloatValue 0.333333))
 > atoms (Concept "cat"
 > atoms Concept
 error: syntax error
-> atoms (Concept "x" (stv 2 0.5))
+> atoms (FloatValue 1 2)
+error: syntax error
+> atoms (Concept "x" (FloatValue 1))
+error: syntax error
+> atoms (SetValue (Concept "x") (Predicate "k"))
+error: syntax error
+> atoms (SetValue (Concept "x") (Predicate "k") (FloatValue one))
+error: syntax error
+> atoms (SetValue (Concept "x") (Predicate "k") (FloatValue 1e30))
+error: syntax error
+> atoms (List (SetValue (Concept "x") (Predicate "k") (FloatValue 1)))
 error: syntax error
 > query (Inheritance $x
 error: syntax error
@@ -34,10 +63,14 @@ error: syntax error
 error: Bind needs a pattern and a rewrite
 > query (Bind (Inheritance $x (Concept "mammal")) (Similarity $x $y))
 error: unbound variable
-> pln backward
+> query (SetValue (Concept "x") (Predicate "k") (FloatValue 1))
+error: a pattern cannot set a value
+> tln backward
 error: unknown request
-> pln revise (Concept "unicorn" (stv 0.5 0.5))
-error: no such atom
+> tln forward 0
+error: bad step count
+> tln revise (Concept "cat")
+error: unknown request
 > ecan stimulate (Concept "unicorn") 10
 error: no such atom
 > ecan stimulate (Concept "cat") 0
@@ -57,44 +90,103 @@ $x=(Concept "dog") $y=(Concept "mammal")
 $x=(Concept "cat") $y=(Concept "mammal") $z=(Concept "animal")
 $x=(Concept "dog") $y=(Concept "mammal") $z=(Concept "animal")
 > query (Inheritance (Concept "cat") (Concept "mammal"))
-(Inheritance (Concept "cat") (Concept "mammal") (stv 0.9000 0.8000))
+(Inheritance (Concept "cat") (Concept "mammal"))
+(SetValue (Inheritance (Concept "cat") (Concept "mammal")) (Predicate "weight") (FloatValue 0.9))
 > query (Inheritance (Concept "cat") (Concept "animal"))
 > query (Evaluation (Predicate "says") (List $who $what))
 $who=(Concept "cat") $what=(Concept "me\"ow\\")
 > query (Inheritance $x $x)
-> query (Bind (Inheritance $x (Concept "mammal")) (Evaluation (Predicate "warm") $x (stv 1 0.7)))
-(Evaluation (Predicate "warm") (Concept "cat") (stv 1.0000 0.7000))
-(Evaluation (Predicate "warm") (Concept "dog") (stv 1.0000 0.7000))
+> query (Bind (Inheritance $x (Concept "mammal")) (Evaluation (Predicate "warm") $x))
+(Evaluation (Predicate "warm") (Concept "cat"))
+(Evaluation (Predicate "warm") (Concept "dog"))
+> query (Bind (Inheritance $x (Concept "mammal")) (SetValue (Evaluation (Predicate "warm") $x) (Predicate "weight") (FloatValue 0.7)))
+(SetValue (Evaluation (Predicate "warm") (Concept "cat")) (Predicate "weight") (FloatValue 0.7))
+(SetValue (Evaluation (Predicate "warm") (Concept "dog")) (Predicate "weight") (FloatValue 0.7))
 > query (Evaluation (Predicate "warm") $x)
 $x=(Concept "cat")
 $x=(Concept "dog")
-> pln forward
-(Inheritance (Concept "cat") (Concept "animal") (stv 0.8550 0.7200))
-(Inheritance (Concept "dog") (Concept "animal") (stv 0.8550 0.8100))
-> pln forward 5
+> query (Evaluation (Predicate "warm") (Concept "cat"))
+(Evaluation (Predicate "warm") (Concept "cat"))
+(SetValue (Evaluation (Predicate "warm") (Concept "cat")) (Predicate "weight") (FloatValue 0.7))
+> tln
+> tln forward
+> atoms (Rule (Inheritance $x $z))
+(Rule (Inheritance (Variable "$x") (Variable "$z")))
+> tln forward
+error: a rule needs a head and a body
+> ctl clear
+> atoms (Rule (Inheritance $x $z) $x $z)
+(Rule (Inheritance (Variable "$x") (Variable "$z")) (Variable "$x") (Variable "$z"))
+> tln forward
+error: a rule needs a clause that is not a variable
+> ctl clear
+> atoms (Rule (Inheritance $x $w) (Inheritance $x $y))
+(Rule (Inheritance (Variable "$x") (Variable "$w")) (Inheritance (Variable "$x") (Variable "$y")))
+> tln forward
+error: unbound variable
+> ctl clear
+> atoms (SetValue (Inheritance (Concept "cat") (Concept "mammal")) (Predicate "weight") (FloatValue 0.9))
+(SetValue (Inheritance (Concept "cat") (Concept "mammal")) (Predicate "weight") (FloatValue 0.9))
+> atoms (SetValue (Inheritance (Concept "mammal") (Concept "animal")) (Predicate "weight") (FloatValue 0.95))
+(SetValue (Inheritance (Concept "mammal") (Concept "animal")) (Predicate "weight") (FloatValue 0.95))
+> atoms (Inheritance (Concept "dog") (Concept "mammal")) (Inheritance (Concept "animal") (Concept "thing"))
+(Inheritance (Concept "dog") (Concept "mammal"))
+(Inheritance (Concept "animal") (Concept "thing"))
+> atoms (Rule (Inheritance $x $z) (Inheritance $x $y) (Inheritance $y $z))
+(Rule (Inheritance (Variable "$x") (Variable "$z")) (Inheritance (Variable "$x") (Variable "$y")) (Inheritance (Variable "$y") (Variable "$z")))
+> tln
+(Rule (Inheritance (Variable "$x") (Variable "$z")) (Inheritance (Variable "$x") (Variable "$y")) (Inheritance (Variable "$y") (Variable "$z")))
+> tln forward
+(SetValue (Inheritance (Concept "cat") (Concept "animal")) (Predicate "weight") (FloatValue 0.855))
+(SetValue (Inheritance (Concept "mammal") (Concept "thing")) (Predicate "weight") (FloatValue 0.95))
+(SetValue (Inheritance (Concept "dog") (Concept "animal")) (Predicate "weight") (FloatValue 0.95))
+> tln forward 5
+(SetValue (Inheritance (Concept "cat") (Concept "thing")) (Predicate "weight") (FloatValue 1))
+(SetValue (Inheritance (Concept "dog") (Concept "thing")) (Predicate "weight") (FloatValue 1))
+> tln forward
 > query (Inheritance (Concept "dog") (Concept "animal"))
-(Inheritance (Concept "dog") (Concept "animal") (stv 0.8550 0.8100))
-> atoms (Concept "rain" (stv 0.3 0.9)) (Concept "wet" (stv 0.4 0.9)) (Concept "slippery" (stv 0.25 0.9))
-(Concept "rain" (stv 0.3000 0.9000))
-(Concept "wet" (stv 0.4000 0.9000))
-(Concept "slippery" (stv 0.2500 0.9000))
-> atoms (Implication (Concept "rain") (Concept "wet") (stv 0.9 0.9))
-(Implication (Concept "rain") (Concept "wet") (stv 0.9000 0.9000))
-> atoms (Implication (Concept "wet") (Concept "slippery") (stv 0.6 0.8))
-(Implication (Concept "wet") (Concept "slippery") (stv 0.6000 0.8000))
-> pln forward 3
-(Implication (Concept "rain") (Concept "slippery") (stv 0.5417 0.7200))
-> atoms (Implication (Concept "sun") (Concept "dry") (stv 0.8 0.9)) (Concept "sun" (stv 0.7 0.6))
-(Implication (Concept "sun") (Concept "dry") (stv 0.8000 0.9000))
-(Concept "sun" (stv 0.7000 0.6000))
-> pln forward
-(Concept "dry" (stv 0.5600 0.5400))
+(Inheritance (Concept "dog") (Concept "animal"))
+(SetValue (Inheritance (Concept "dog") (Concept "animal")) (Predicate "weight") (FloatValue 0.95))
+> query (Inheritance $x (Concept "thing"))
+$x=(Concept "animal")
+$x=(Concept "mammal")
+$x=(Concept "cat")
+$x=(Concept "dog")
+> atoms (SetValue (Concept "rain") (Predicate "weight") (FloatValue 0.3))
+(SetValue (Concept "rain") (Predicate "weight") (FloatValue 0.3))
+> atoms (SetValue (Concept "hose") (Predicate "weight") (FloatValue 0.5))
+(SetValue (Concept "hose") (Predicate "weight") (FloatValue 0.5))
+> atoms (SetValue (Implication (Concept "rain") (Concept "wet")) (Predicate "weight") (FloatValue 0.9))
+(SetValue (Implication (Concept "rain") (Concept "wet")) (Predicate "weight") (FloatValue 0.9))
+> atoms (SetValue (Implication (Concept "hose") (Concept "wet")) (Predicate "weight") (FloatValue 0.8))
+(SetValue (Implication (Concept "hose") (Concept "wet")) (Predicate "weight") (FloatValue 0.8))
+> atoms (SetValue (Implication (Concept "wet") (Concept "slippery")) (Predicate "weight") (FloatValue 0.6))
+(SetValue (Implication (Concept "wet") (Concept "slippery")) (Predicate "weight") (FloatValue 0.6))
+> atoms (Implication (Concept "sun") (Concept "dry"))
+(Implication (Concept "sun") (Concept "dry"))
+> atoms (Rule $y $x (Implication $x $y))
+(Rule (Variable "$y") (Variable "$x") (Implication (Variable "$x") (Variable "$y")))
+> tln forward
+(SetValue (Concept "wet") (Predicate "weight") (FloatValue 0.67))
+> tln forward 3
+(SetValue (Concept "slippery") (Predicate "weight") (FloatValue 0.402))
 > query (Concept "dry")
-(Concept "dry" (stv 0.5600 0.5400))
-> pln revise (Concept "dry" (stv 0.9 0.5))
-(Concept "dry" (stv 0.7164 0.6849))
-> pln revise (Concept "cat" (stv 0.6 0.3))
-(Concept "cat" (stv 0.6000 0.3000))
+(Concept "dry")
+> atoms (SetValue (Concept "sun") (Predicate "weight") (FloatValue 0.7)) (SetValue (Concept "flood") (Predicate "weight") (FloatValue 1))
+(SetValue (Concept "sun") (Predicate "weight") (FloatValue 0.7))
+(SetValue (Concept "flood") (Predicate "weight") (FloatValue 1))
+> atoms (Implication (Concept "flood") (Concept "wet"))
+(Implication (Concept "flood") (Concept "wet"))
+> tln forward 2
+(SetValue (Concept "wet") (Predicate "weight") (FloatValue 1))
+(SetValue (Concept "dry") (Predicate "weight") (FloatValue 0.7))
+(SetValue (Concept "slippery") (Predicate "weight") (FloatValue 0.6))
+> atoms (Rule (Evaluation (Predicate "hazard") $x) (Implication $x (Concept "slippery")) $x)
+(Rule (Evaluation (Predicate "hazard") (Variable "$x")) (Implication (Variable "$x") (Concept "slippery")) (Variable "$x"))
+> tln forward
+(SetValue (Evaluation (Predicate "hazard") (Concept "wet")) (Predicate "weight") (FloatValue 0.6))
+> query (Evaluation (Predicate "hazard") $x)
+$x=(Concept "wet")
 > ecan
 > ecan stimulate (Concept "cat") 1000
 1000 (Concept "cat")
@@ -110,53 +202,71 @@ funds 8200
 > ecan focus 4
 1200 (Concept "cat")
 240 (Concept "sun")
-75 (Inheritance (Concept "cat") (Concept "mammal"))
-75 (List (Concept "cat") (Concept "me\"ow\\"))
+100 (Inheritance (Concept "cat") (Concept "mammal"))
+100 (Inheritance (Concept "cat") (Concept "animal"))
 > ecan spread
 funds 8200
 > ecan
-986 (Concept "cat")
+990 (Concept "cat")
 198 (Concept "sun")
-121 (Inheritance (Concept "cat") (Concept "mammal"))
-121 (Evaluation (Predicate "warm") (Concept "cat"))
-121 (Inheritance (Concept "cat") (Concept "animal"))
-120 (List (Concept "cat") (Concept "me\"ow\\"))
+160 (Inheritance (Concept "cat") (Concept "mammal"))
+160 (Inheritance (Concept "cat") (Concept "animal"))
+160 (Inheritance (Concept "cat") (Concept "thing"))
 96 (Implication (Concept "sun") (Concept "dry"))
-7 (Concept "mammal")
-7 (Concept "animal")
-7 (Predicate "warm")
+10 (Concept "mammal")
+10 (Concept "animal")
+10 (Concept "thing")
+6 (Concept "dry")
 > ecan rent
-funds 8380
+funds 8379
 > ecan focus 3
-888 (Concept "cat")
+891 (Concept "cat")
 179 (Concept "sun")
-109 (Inheritance (Concept "cat") (Concept "mammal"))
+144 (Inheritance (Concept "cat") (Concept "mammal"))
 > stats
-atoms 25
-nodes 12
-links 13
-funds 8380
-sti 1620
+atoms 41
+nodes 17
+links 24
+funds 8379
+sti 1621
 > atoms
-(Concept "cat" (stv 0.6000 0.3000))
-(Inheritance (Concept "cat") (Concept "mammal") (stv 0.9000 0.8000))
-(Inheritance (Concept "mammal") (Concept "animal") (stv 0.9500 0.9000))
-(Concept "dog" (stv 0.2000 0.5000))
-(Inheritance (Concept "dog") (Concept "mammal") (stv 0.9000 0.9000))
-(Evaluation (Predicate "says") (List (Concept "cat") (Concept "me\"ow\\")))
-(Evaluation (Predicate "warm") (Concept "cat") (stv 1.0000 0.7000))
-(Evaluation (Predicate "warm") (Concept "dog") (stv 1.0000 0.7000))
-(Inheritance (Concept "cat") (Concept "animal") (stv 0.8550 0.7200))
-(Inheritance (Concept "dog") (Concept "animal") (stv 0.8550 0.8100))
-(Concept "rain" (stv 0.3000 0.9000))
-(Concept "wet" (stv 0.4000 0.9000))
-(Concept "slippery" (stv 0.2500 0.9000))
-(Implication (Concept "rain") (Concept "wet") (stv 0.9000 0.9000))
-(Implication (Concept "wet") (Concept "slippery") (stv 0.6000 0.8000))
-(Implication (Concept "rain") (Concept "slippery") (stv 0.5417 0.7200))
-(Concept "sun" (stv 0.7000 0.6000))
-(Concept "dry" (stv 0.7164 0.6849))
-(Implication (Concept "sun") (Concept "dry") (stv 0.8000 0.9000))
+(Inheritance (Concept "cat") (Concept "mammal"))
+(Predicate "weight")
+(Inheritance (Concept "mammal") (Concept "animal"))
+(Inheritance (Concept "dog") (Concept "mammal"))
+(Inheritance (Concept "animal") (Concept "thing"))
+(Rule (Inheritance (Variable "$x") (Variable "$z")) (Inheritance (Variable "$x") (Variable "$y")) (Inheritance (Variable "$y") (Variable "$z")))
+(Inheritance (Concept "cat") (Concept "animal"))
+(Inheritance (Concept "mammal") (Concept "thing"))
+(Inheritance (Concept "dog") (Concept "animal"))
+(Inheritance (Concept "cat") (Concept "thing"))
+(Inheritance (Concept "dog") (Concept "thing"))
+(Implication (Concept "rain") (Concept "wet"))
+(Implication (Concept "hose") (Concept "wet"))
+(Implication (Concept "wet") (Concept "slippery"))
+(Implication (Concept "sun") (Concept "dry"))
+(Rule (Variable "$y") (Variable "$x") (Implication (Variable "$x") (Variable "$y")))
+(Implication (Concept "flood") (Concept "wet"))
+(Rule (Evaluation (Predicate "hazard") (Variable "$x")) (Implication (Variable "$x") (Concept "slippery")) (Variable "$x"))
+(Evaluation (Predicate "hazard") (Concept "wet"))
+(SetValue (Inheritance (Concept "cat") (Concept "mammal")) (Predicate "weight") (FloatValue 0.9))
+(SetValue (Inheritance (Concept "mammal") (Concept "animal")) (Predicate "weight") (FloatValue 0.95))
+(SetValue (Inheritance (Concept "cat") (Concept "animal")) (Predicate "weight") (FloatValue 0.855))
+(SetValue (Inheritance (Concept "mammal") (Concept "thing")) (Predicate "weight") (FloatValue 0.95))
+(SetValue (Inheritance (Concept "dog") (Concept "animal")) (Predicate "weight") (FloatValue 0.95))
+(SetValue (Inheritance (Concept "cat") (Concept "thing")) (Predicate "weight") (FloatValue 1))
+(SetValue (Inheritance (Concept "dog") (Concept "thing")) (Predicate "weight") (FloatValue 1))
+(SetValue (Concept "rain") (Predicate "weight") (FloatValue 0.3))
+(SetValue (Concept "hose") (Predicate "weight") (FloatValue 0.5))
+(SetValue (Concept "wet") (Predicate "weight") (FloatValue 1))
+(SetValue (Implication (Concept "rain") (Concept "wet")) (Predicate "weight") (FloatValue 0.9))
+(SetValue (Implication (Concept "hose") (Concept "wet")) (Predicate "weight") (FloatValue 0.8))
+(SetValue (Concept "slippery") (Predicate "weight") (FloatValue 0.6))
+(SetValue (Implication (Concept "wet") (Concept "slippery")) (Predicate "weight") (FloatValue 0.6))
+(SetValue (Concept "sun") (Predicate "weight") (FloatValue 0.7))
+(SetValue (Concept "dry") (Predicate "weight") (FloatValue 0.7))
+(SetValue (Concept "flood") (Predicate "weight") (FloatValue 1))
+(SetValue (Evaluation (Predicate "hazard") (Concept "wet")) (Predicate "weight") (FloatValue 0.6))
 > ctl clear
 > stats
 atoms 0
@@ -165,3 +275,123 @@ links 0
 funds 10000
 sti 0
 > atoms
+> atoms (SetValue (Inheritance (Concept "a") (Concept "b")) (Predicate "weight") (FloatValue 0.9 0.8))
+(SetValue (Inheritance (Concept "a") (Concept "b")) (Predicate "weight") (FloatValue 0.9 0.8))
+> atoms (SetValue (Inheritance (Concept "b") (Concept "c")) (Predicate "weight") (FloatValue 0.5 0.5))
+(SetValue (Inheritance (Concept "b") (Concept "c")) (Predicate "weight") (FloatValue 0.5 0.5))
+> atoms (SetValue (Inheritance (Concept "a") (Concept "e")) (Predicate "weight") (FloatValue 0.4 0.9))
+(SetValue (Inheritance (Concept "a") (Concept "e")) (Predicate "weight") (FloatValue 0.4 0.9))
+> atoms (SetValue (Inheritance (Concept "e") (Concept "c")) (Predicate "weight") (FloatValue 0.5 0.5))
+(SetValue (Inheritance (Concept "e") (Concept "c")) (Predicate "weight") (FloatValue 0.5 0.5))
+> atoms (Inheritance (Concept "c") (Concept "d"))
+(Inheritance (Concept "c") (Concept "d"))
+> atoms (Rule (Inheritance $x $z) (Inheritance $x $y) (Inheritance $y $z))
+(Rule (Inheritance (Variable "$x") (Variable "$z")) (Inheritance (Variable "$x") (Variable "$y")) (Inheritance (Variable "$y") (Variable "$z")))
+> tln forward
+(SetValue (Inheritance (Concept "a") (Concept "c")) (Predicate "weight") (FloatValue 0.65 0.85))
+(SetValue (Inheritance (Concept "b") (Concept "d")) (Predicate "weight") (FloatValue 0.5 0.5))
+(SetValue (Inheritance (Concept "e") (Concept "d")) (Predicate "weight") (FloatValue 0.5 0.5))
+> tln forward 3
+(SetValue (Inheritance (Concept "a") (Concept "d")) (Predicate "weight") (FloatValue 1 1))
+> atoms (SetValue (Inheritance (Concept "c") (Concept "d")) (Predicate "weight") (FloatValue 1 1 1))
+(SetValue (Inheritance (Concept "c") (Concept "d")) (Predicate "weight") (FloatValue 1 1 1))
+> atoms (Inheritance (Concept "d") (Concept "f"))
+(Inheritance (Concept "d") (Concept "f"))
+> atoms (SetValue (Inheritance (Concept "b") (Concept "f")) (Predicate "weight") (FloatValue 0.9 0.1))
+(SetValue (Inheritance (Concept "b") (Concept "f")) (Predicate "weight") (FloatValue 0.9 0.1))
+> tln forward
+(SetValue (Inheritance (Concept "a") (Concept "f")) (Predicate "weight") (FloatValue 1 1))
+(SetValue (Inheritance (Concept "c") (Concept "f")) (Predicate "weight") (FloatValue 1 1 1))
+(SetValue (Inheritance (Concept "b") (Concept "f")) (Predicate "weight") (FloatValue 0.9 0.5))
+(SetValue (Inheritance (Concept "e") (Concept "f")) (Predicate "weight") (FloatValue 0.5 0.5))
+> ctl clear
+> atoms (SetValue (Inheritance (Concept "a") (Concept "b")) (Predicate "weight") (FloatValue 0.9 0.8))
+(SetValue (Inheritance (Concept "a") (Concept "b")) (Predicate "weight") (FloatValue 0.9 0.8))
+> atoms (SetValue (Inheritance (Concept "b") (Concept "c")) (Predicate "weight") (FloatValue 0.5 0.5))
+(SetValue (Inheritance (Concept "b") (Concept "c")) (Predicate "weight") (FloatValue 0.5 0.5))
+> atoms (SetValue (Inheritance (Concept "a") (Concept "e")) (Predicate "weight") (FloatValue 0.4 0.9))
+(SetValue (Inheritance (Concept "a") (Concept "e")) (Predicate "weight") (FloatValue 0.4 0.9))
+> atoms (SetValue (Inheritance (Concept "e") (Concept "c")) (Predicate "weight") (FloatValue 0.5 0.5))
+(SetValue (Inheritance (Concept "e") (Concept "c")) (Predicate "weight") (FloatValue 0.5 0.5))
+> atoms (SetValue (Inheritance (Concept "a") (Concept "c")) (Predicate "weight") (FloatValue 0.1 0.3))
+(SetValue (Inheritance (Concept "a") (Concept "c")) (Predicate "weight") (FloatValue 0.1 0.3))
+> atoms (SetValue (Inheritance (Concept "c") (Concept "g")) (Predicate "weight") (FloatValue 1 0))
+(SetValue (Inheritance (Concept "c") (Concept "g")) (Predicate "weight") (FloatValue 1 0))
+> atoms (MaxRule (Inheritance $x $z) (Inheritance $x $y) (Inheritance $y $z))
+(MaxRule (Inheritance (Variable "$x") (Variable "$z")) (Inheritance (Variable "$x") (Variable "$y")) (Inheritance (Variable "$y") (Variable "$z")))
+> tln
+(MaxRule (Inheritance (Variable "$x") (Variable "$z")) (Inheritance (Variable "$x") (Variable "$y")) (Inheritance (Variable "$y") (Variable "$z")))
+> tln forward 4
+(SetValue (Inheritance (Concept "a") (Concept "c")) (Predicate "weight") (FloatValue 0.2 0.45))
+> tln forward
+> ctl clear
+> atoms (SetValue (Implication (Concept "p") (Concept "r")) (Predicate "weight") (FloatValue 0.6))
+(SetValue (Implication (Concept "p") (Concept "r")) (Predicate "weight") (FloatValue 0.6))
+> atoms (SetValue (Implication (Concept "q") (Concept "r")) (Predicate "weight") (FloatValue 0.7))
+(SetValue (Implication (Concept "q") (Concept "r")) (Predicate "weight") (FloatValue 0.7))
+> atoms (SetValue (Concept "p") (Predicate "weight") (FloatValue 1)) (SetValue (Concept "q") (Predicate "weight") (FloatValue 0.5))
+(SetValue (Concept "p") (Predicate "weight") (FloatValue 1))
+(SetValue (Concept "q") (Predicate "weight") (FloatValue 0.5))
+> atoms (MaxRule $y $x (Implication $x $y))
+(MaxRule (Variable "$y") (Variable "$x") (Implication (Variable "$x") (Variable "$y")))
+> tln forward
+(SetValue (Concept "r") (Predicate "weight") (FloatValue 0.6))
+> atoms
+(Implication (Concept "p") (Concept "r"))
+(Predicate "weight")
+(Implication (Concept "q") (Concept "r"))
+(MaxRule (Variable "$y") (Variable "$x") (Implication (Variable "$x") (Variable "$y")))
+(SetValue (Concept "p") (Predicate "weight") (FloatValue 1))
+(SetValue (Concept "r") (Predicate "weight") (FloatValue 0.6))
+(SetValue (Implication (Concept "p") (Concept "r")) (Predicate "weight") (FloatValue 0.6))
+(SetValue (Concept "q") (Predicate "weight") (FloatValue 0.5))
+(SetValue (Implication (Concept "q") (Concept "r")) (Predicate "weight") (FloatValue 0.7))
+> ctl clear
+> query shape (Concept "a")
+matula 1
+free 1
+rootings 1
+> query shape (List (Concept "a"))
+matula 2
+free 2
+rootings 1
+> query shape (Inheritance (Concept "a") (Concept "b"))
+matula 4
+free 3
+rootings 2
+> query shape (Inheritance (Concept "b") (Concept "a"))
+matula 4
+free 3
+rootings 2
+> query shape (List (List (Concept "a")) (Concept "b"))
+matula 6
+free 5
+rootings 2
+> query shape (List (List (List (Concept "a") (Concept "b"))))
+matula 17
+free 12
+rootings 4
+> query shape (Evaluation (Predicate "p") (List (Concept "a") (Concept "b") (Concept "c")))
+matula 38
+free 24
+rootings 4
+> query shape (List (List (List (List (List (List (List (List (Concept "a")))))))))
+matula 5381
+free 121
+rootings 5
+> query shape $x
+matula 1
+free 1
+rootings 1
+> query shape (SetValue (Concept "a") (Predicate "k") (FloatValue 1))
+error: a SetValue is not an atom
+> query shape (Concept "a"
+error: syntax error
+> query shape
+error: syntax error
+> stats
+atoms 0
+nodes 0
+links 0
+funds 10000
+sti 0

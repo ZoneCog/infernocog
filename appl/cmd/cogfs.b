@@ -6,7 +6,7 @@ implement Cogfs;
 #	ctl	write: clear
 #	atoms	read: the space as text; write: atoms to add
 #	query	write a pattern, read its solutions
-#	pln	write: forward [n], revise atom; read what changed
+#	tln	write: forward [n]; read the rules
 #	ecan	write: stimulate atom n, spread, rent, focus [n]; read the focus
 #	stats	counts
 #

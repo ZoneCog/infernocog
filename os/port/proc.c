@@ -217,10 +217,7 @@ loop:
 		edfunlock();
 	}
 */
-	
-	/* Integrate OpenCog cognitive scheduling */
-	cognitive_schedule();
-	
+
 	return p;
 }
 
