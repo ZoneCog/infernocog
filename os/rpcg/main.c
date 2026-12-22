@@ -145,9 +145,13 @@ main(void)
 
 	eve = strdup("inferno");
 
-	print("\nInferno %s\n", VERSION);
+	print("\nInferno %s with OpenCog AGI kernel extensions\n", VERSION);
 	print("Vita Nuova\n");
-	print("conf %s (%lud) jit %d\n\n",conffile, kerndate, cflag);
+	print("conf %s (%lud) jit %d\n",conffile, kerndate, cflag);
+	
+	doc("opencoginit");
+	opencoginit();
+	print("\n");
 
 	doc("userinit");
 	userinit();

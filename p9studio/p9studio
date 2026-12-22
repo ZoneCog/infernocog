@@ -1,0 +1,41 @@
+#!/bin/sh
+# p9studio: design, preview and generate libdraw apps from .ui layouts
+here=$(cd "$(dirname "$0")" && pwd)
+PLAN9=${PLAN9:-/usr/local/plan9}
+export PLAN9
+PATH=$PATH:$PLAN9/bin
+export PATH
+
+usage() {
+	cat >&2 <<'END'
+usage: p9studio edit file.ui     open the live preview and editor
+       p9studio gen file.ui      write file.c and file_handlers.c
+       p9studio build file.ui    gen, then compile to ./file beside the layout
+       p9studio run file.ui      build, then run it
+       p9studio shot file.ui     render file.png without opening the editor
+END
+	exit 1
+}
+
+[ $# -eq 2 ] || usage
+[ -f "$2" ] || { echo "p9studio: no such layout: $2" >&2; exit 1; }
+make -s -C "$here" || exit 1
+
+d=$(cd "$(dirname "$2")" && pwd)
+b=$(basename "$2" .ui)
+
+build() {
+	"$here/studio" -g "$d/$b.ui" &&
+	(cd "$d" && 9c -I"$here" "$b.c" "${b}_handlers.c" &&
+	 9l -o "$b" "$b.o" "${b}_handlers.o" "$here/ui.o" && rm -f "$b.o" "${b}_handlers.o")
+}
+
+case $1 in
+edit)	exec "$here/studio" "$d/$b.ui" ;;
+gen)	exec "$here/studio" -g "$d/$b.ui" ;;
+build)	build ;;
+run)	build && exec "$d/$b" ;;
+shot)	"$here/studio" -s "$d/$b.bit" "$d/$b.ui" &&
+	topng <"$d/$b.bit" >"$d/$b.png" && rm -f "$d/$b.bit" && echo "$d/$b.png" ;;
+*)	usage ;;
+esac

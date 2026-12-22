@@ -1,0 +1,57 @@
+opencog for Inferno
+
+A small AtomSpace with pattern matching, tensor-logic inference and
+ECAN-style attention, served as files over Styx.  It is one of two
+implementations of the same interface:
+
+	Inferno		Limbo		cogfernos: appl/lib/opencog.b, appl/cmd/cogfs.b
+	Plan 9		C		cogplan9: sys/src/cmd/opencog
+
+Both serve the same files and give the same replies to the same
+requests, byte for byte, so either system can mount the other's
+space, and a dump of one can be copied into the other.  The files
+and requests are described in the README of the Plan 9 source.
+
+It runs under emu: it is separate from the kernel device in
+os/port/devopencog.c, which hosted Inferno does not include.
+
+
+Parts
+
+	module/opencog.m	the Opencog module: Space, Atom, Term, Conv
+	appl/lib/opencog.b	its implementation
+	appl/cmd/cogfs.b	file server
+	appl/cmd/cog.b		client
+
+
+Running
+
+	cogfs			# mounts on /n/cog, which must exist
+	cogfs /n/kb		# or elsewhere
+	cogfs -s		# serves Styx on standard input
+
+	cog atoms '(Inheritance (Concept "cat") (Concept "animal"))'
+	cog query '(Inheritance $x (Concept "animal"))'
+	cog tln 'forward 3'
+	cog -f script
+
+To offer the space to other machines, and to use a Plan 9 one:
+
+	listen -A 'tcp!*!5640' {export /n/cog &}
+
+	mount -A 'tcp!plan9host!5640' /n/remote		# a cogsrv -l there
+	cog -m /n/remote query '(Inheritance $x $y)'
+	cat /n/remote/atoms > /n/cog/atoms		# copy it here
+
+
+Testing
+
+conform.cog is a script of requests and conform.out the transcript
+every implementation must produce:
+
+	cogfs
+	cog -f /tests/opencog/conform.cog > /tmp/conform.got
+	cmp /tmp/conform.got /tests/opencog/conform.out
+
+The two files are the same as test/conform.cog and test/conform.out
+in the Plan 9 source; a change to the interface changes all four.

@@ -1,33 +1,18 @@
-/* define _BSD_SOURCE to use ISO C, POSIX, and 4.3BSD things. */
-#define	USE_PTHREADS
-#ifndef _DEFAULT_SOURCE
-#define	_DEFAULT_SOURCE
-#endif
-#ifndef _BSD_SOURCE
-#define _BSD_SOURCE
-#endif
-#define _XOPEN_SOURCE  500
-#define _LARGEFILE_SOURCE	1
 #define _LARGEFILE64_SOURCE	1
 #define _FILE_OFFSET_BITS 64
-#ifdef USE_PTHREADS
-#define	_REENTRANT	1
-#endif
-#include <features.h>
+#define _POSIX_SOURCE
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <stdlib.h>
 #include <stdarg.h>
-#define sync __os_sync
 #include <unistd.h>
-#undef sync
 #include <errno.h>
-#define __NO_STRING_INLINES
 #include <string.h>
 #include "math.h"
 #include <fcntl.h>
 #include <setjmp.h>
 #include <float.h>
-#include <endian.h>
+#include <time.h>
 
 #define	getwd	infgetwd
 
@@ -35,16 +20,18 @@
 typedef struct Proc Proc;
 #endif
 
-/*
- * math module dtoa
- * #define __LITTLE_ENDIAN /usr/include/endian.h under linux
- */
-#undef __LITTLE_ENDIAN
-
 #define	nil		((void*)0)
 
 typedef unsigned char	uchar;
 typedef signed char	schar;
+/*
+ * Linux's sys/types.h under _POSIX_SOURCE does not provide BSD-style
+ * ushort/uint/ulong (unlike Irix which uses sys/bsd_types.h for these).
+ * Define them explicitly here.
+ */
+typedef unsigned short	ushort;
+typedef unsigned int	uint;
+typedef unsigned long	ulong;
 typedef unsigned int Rune;
 typedef long long int	vlong;
 typedef unsigned long long int	uvlong;
@@ -55,6 +42,15 @@ typedef unsigned int	mpdigit;	/* for /sys/include/mp.h */
 typedef unsigned short u16int;
 typedef unsigned char u8int;
 typedef unsigned long uintptr;
+
+typedef signed char	int8;
+typedef unsigned char	uint8;
+typedef short	int16;
+typedef unsigned short	uint16;
+typedef int	int32;
+typedef unsigned int	uint32;
+typedef long long	int64;
+typedef unsigned long long	uint64;
 
 #define	USED(x)		if(x){}else{}
 #define	SET(x)
@@ -157,6 +153,8 @@ struct Fmt{
 	int	prec;
 	ulong	flags;
 };
+extern	vlong	osnsec(void);
+#define	nsec	osnsec
 
 enum{
 	FmtWidth	= 1,
@@ -238,7 +236,6 @@ extern	ulong	ntruerand(ulong);
  * math
  */
 extern	int	isNaN(double);
-extern	double	NaN(void);
 extern	int	isInf(double, int);
 
 /*
@@ -258,9 +255,7 @@ struct Tm {
 	char	zone[4];
 	int	tzoff;
 };
-extern	vlong	osnsec(void);
-#define	nsec	osnsec
-	
+
 /*
  * one-of-a-kind
  */
@@ -437,7 +432,6 @@ extern	long	readn(int, void*, long);
 extern	int	remove(const char*);
 extern	void	rerrstr(char*, uint);
 extern	vlong	seek(int, vlong, int);
-extern	int	segflush(void*, ulong);
 extern	void	werrstr(char*, ...);
 
 extern char *argv0;
@@ -467,51 +461,5 @@ extern char *argv0;
 
 #define	setbinmode()
 
-extern	void	setfcr(ulong);
-extern	void	setfsr(ulong);
-extern	ulong	getfcr(void);
-extern	ulong	getfsr(void);
-
-
-/* FPSCR */
-#define	FPSFX	(1<<31)	/* exception summary (sticky) */
-#define	FPSEX	(1<<30)	/* enabled exception summary */
-#define	FPSVX	(1<<29)	/* invalid operation exception summary */
-#define	FPSOX	(1<<28)	/* overflow exception OX (sticky) */
-#define	FPSUX	(1<<27)	/* underflow exception UX (sticky) */
-#define	FPSZX	(1<<26)	/* zero divide exception ZX (sticky) */
-#define	FPSXX	(1<<25)	/* inexact exception XX (sticky) */
-#define	FPSVXSNAN (1<<24)	/* invalid operation exception for SNaN (sticky) */
-#define	FPSVXISI	(1<<23)	/* invalid operation exception for ∞-∞ (sticky) */
-#define	FPSVXIDI	(1<<22)	/* invalid operation exception for ∞/∞ (sticky) */
-#define	FPSVXZDZ (1<<21)	/* invalid operation exception for 0/0 (sticky) */
-#define	FPSVXIMZ	(1<<20)	/* invalid operation exception for ∞*0 (sticky) */
-#define	FPSVXVC	(1<<19)	/* invalid operation exception for invalid compare (sticky) */
-#define	FPSFR	(1<<18)	/* fraction rounded */
-#define	FPSFI	(1<<17)	/* fraction inexact */
-#define	FPSFPRF	(1<<16)	/* floating point result class */
-#define	FPSFPCC	(0xF<<12)	/* <, >, =, unordered */
-#define	FPVXCVI	(1<<8)	/* enable exception for invalid integer convert (sticky) */
-
-/* FCR */
-#define	FPVE	(1<<7)	/* invalid operation exception enable */
-#define	FPOVFL	(1<<6)	/* enable overflow exceptions */
-#define	FPUNFL	(1<<5)	/* enable underflow */
-#define	FPZDIV	(1<<4)	/* enable zero divide */
-#define	FPINEX	(1<<3)	/* enable inexact exceptions */
-#define	FPRMASK	(3<<0)	/* rounding mode */
-#define	FPRNR	(0<<0)
-#define	FPRZ	(1<<0)
-#define	FPRPINF	(2<<0)
-#define	FPRNINF	(3<<0)
-#define	FPPEXT	0
-#define	FPPSGL	0
-#define	FPPDBL	0
-#define	FPPMASK	0
-#define	FPINVAL	FPVE
-/* FSR */
-#define	FPAOVFL	FPSOX
-#define	FPAINEX	FPSXX
-#define	FPAUNFL	FPSUX
-#define	FPAZDIV	FPSZX
-#define	FPAINVAL	FPSVX
+/* x86 FPU control/status register constants and function declarations */
+#include "u.h"

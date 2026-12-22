@@ -78,6 +78,7 @@ TARG=\
 	newns.dis\
 	ninep.dis\
 	oldauth.dis\
+	opencog.dis\
 	palm.dis\
 	palmdb.dis\
 	palmfile.dis\
@@ -229,6 +230,7 @@ factotum.dis:	$ROOT/module/factotum.m
 sexprs.dis:	$ROOT/module/sexprs.m
 dbm.dis: $ROOT/module/dbm.m
 names.dis: $ROOT/module/names.m
+opencog.dis:	$ROOT/module/opencog.m
 disks.dis: $ROOT/module/disks.m
 scsiio.dis:	$ROOT/module/scsiio.m
 dhcpclient.dis:	$ROOT/module/dhcp.m

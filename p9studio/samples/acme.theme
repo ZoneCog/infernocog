@@ -1,0 +1,17 @@
+# acme.theme: the pale yellow and blue of acme
+bg         #FFFFEA
+text       #000000
+dim        #666655
+panel      #EAFFFF
+border     #8888CC
+button     #EAFFFF
+hover      #D0F4F4
+press      #EEEE9E
+accent     #2E7D7D
+accenttext #FFFFFF
+field      #FFFFFF
+sel        #EEEE9E
+seltext    #000000
+radius     2
+font       /mnt/font/DejaVuSans/10a/font
+bold       /mnt/font/DejaVuSans-Bold/10a/font

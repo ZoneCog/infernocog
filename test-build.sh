@@ -13,7 +13,7 @@ fi
 
 # Test iyacc tool
 echo "Testing iyacc tool:"
-if Linux/386/bin/iyacc 2>&1 | grep -q "usage\|Usage\|iyacc"; then
+if Linux/386/bin/iyacc 2>&1 | grep -q "usage\|Usage\|iyacc\|no input file"; then
     echo "✓ iyacc tool works"
 else
     echo "? iyacc tool may have issues"

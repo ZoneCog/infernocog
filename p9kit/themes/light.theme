@@ -1,0 +1,24 @@
+# The built-in light theme.
+font /mnt/font/DejaVuSans/10a/font
+bold /mnt/font/DejaVuSans-Bold/10a/font
+title /mnt/font/DejaVuSans-Bold/13a/font
+radius 6
+control 30
+space 4
+bg F4F5F7
+surface FFFFFF
+raised FFFFFF
+border CDD3DC
+text 1C2128
+muted 6A7380
+primary 2563C9
+primaryhover 1E54AE
+onprimary FFFFFF
+danger C93545
+ondanger FFFFFF
+hover ECEFF4
+press DDE3EB
+field FFFFFF
+select D6E4FA
+onselect 10233F
+focus 2563C9

@@ -1,0 +1,8 @@
+Ada Lovelace	Notes on the analytical engine
+Ken	Re: regular expressions
+Rob	A new text editor
+Dennis	Compiler bootstrap finished
+Doug	Pipes: a proposal
+Brian	Draft of chapter 4
+Russ	Build notes
+Sape	File servers and you

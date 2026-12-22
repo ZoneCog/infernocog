@@ -1,0 +1,21 @@
+# A list on the left, the selected item's details on the right.
+window 820 500 title='List and detail'
+
+col gap=0
+	row pad=10,16 gap=10 bg=surface border=bottom
+		label text=Items style=title
+		spacer
+		field id=search w=240 hint='Filter, then Enter' icon=search
+		button id=add text=New variant=primary icon=plus
+	row pad=16 gap=16 grow=1
+		list id=items w=280 items=@items.txt cols=0
+		col gap=12 grow=1
+			card
+				label id=title text='Nothing selected' style=title
+				label id=detail text='Pick an item on the left.' tone=muted
+				row gap=8
+					spacer
+					button id=remove text=Remove variant=danger icon=trash disabled=1
+					button id=edit text=Edit icon=edit disabled=1
+	row pad=8,16 bg=surface border=top
+		label id=status text=Ready tone=muted grow=1

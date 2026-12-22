@@ -1,3 +1,12 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# FreeType source tree (downloaded at build time, not vendored)
+/libfreetype/libfreetype/
+
 # object files, libraries, etc
 *.[8qkv5967o]
 *.obj
@@ -7,6 +16,10 @@ obj.out
 obj.map
 vc*.pdb
 *.a
+
+# Python cache
+*.pyc
+*.pyo
 
 # yacc artifacts
 y.output
@@ -54,6 +67,12 @@ y.debug
 # initial mk from makemk.sh
 /utils/mk/mk
 
+# build artifacts from makemk.sh and mk install
+/[A-Z]*/*/bin/mk
+/[A-Z]*/*/include/
+# except the hand-written Linux emu.h which must not use the Plan9 Xup pattern
+!/Linux/386/include/emu.h
+
 # no binaries are committed for any of the netbsd ports
 # can be deleted if wildcard from the comment below is enabled
 /NetBSD/*/bin/
@@ -94,8 +113,27 @@ y.debug
 /Nt/*/bin/sqz.exe
 /Nt/*/bin/srclist.exe
 /Nt/*/bin/styxtest.exe
-Linux/386/lib/*.a
-Linux/386/bin/*
 
-# Windows download markers; a colon in a file name breaks checkout on Windows
-*:Zone.Identifier
+# Python build output
+.coverage
+
+# host tools built by mk install
+/[A-Z]*/*/bin/c2l
+/[A-Z]*/*/bin/data2c
+/[A-Z]*/*/bin/ftl
+/[A-Z]*/*/bin/iar
+/[A-Z]*/*/bin/idea
+/[A-Z]*/*/bin/inm
+/[A-Z]*/*/bin/iyacc
+/[A-Z]*/*/bin/kprof
+/[A-Z]*/*/bin/ksize
+/[A-Z]*/*/bin/kstrip
+/[A-Z]*/*/bin/md5sum
+/[A-Z]*/*/bin/mk.save
+/[A-Z]*/*/bin/mkext
+/[A-Z]*/*/bin/mkppcimage
+/[A-Z]*/*/bin/ms2
+/[A-Z]*/*/bin/ndate
+/[A-Z]*/*/bin/sqz
+/[A-Z]*/*/bin/srclist
+/[A-Z]*/*/bin/styxtest

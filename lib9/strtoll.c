@@ -1,4 +1,10 @@
-#include "lib9.h"
+/*
+ * strtoll.c - String to long long conversion
+ * 
+ * This file avoids including lib9.h to prevent conflicts.
+ */
+
+typedef long long vlong;
 
 vlong
 strtoll(const char *nptr, char **endptr, int base)
