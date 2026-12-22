@@ -1,7 +1,18 @@
-#include "lib9.h"
+/*
+ * create.c - File creation function for POSIX systems
+ * 
+ * This file avoids including lib9.h to prevent conflicts.
+ */
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
+
+/* Inferno mode constants */
+#define OREAD   0
+#define OWRITE  1
+#define ORDWR   2
+#define OEXEC   3
+#define DMDIR   0x80000000
 
 int
 create(char *f, int mode, int perm)

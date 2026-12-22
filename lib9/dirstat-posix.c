@@ -1,8 +1,62 @@
-#include "lib9.h"
+/*
+ * dirstat-posix.c - Directory stat functions for POSIX systems
+ * 
+ * This file avoids including lib9.h to prevent conflicts between
+ * Inferno's function declarations and POSIX/glibc declarations.
+ * Instead, we include only what we need directly.
+ */
+
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <pwd.h>
 #include <grp.h>
+#include <string.h>
+#include <stdlib.h>
+#include <stdarg.h>
+
+/* Minimal definitions from lib9.h/kern.h that we need */
+#define nil ((void*)0)
+
+typedef unsigned int uint;
+typedef unsigned long ulong;
+typedef unsigned char uchar;
+typedef unsigned short ushort;
+typedef long long vlong;
+typedef unsigned long long uvlong;
+
+/* Qid structure */
+typedef struct Qid Qid;
+struct Qid {
+	uvlong path;
+	ulong vers;
+	uchar type;
+};
+
+/* Dir structure */
+typedef struct Dir Dir;
+struct Dir {
+	/* system-modified data */
+	ushort type;	/* server type */
+	uint dev;	/* server subtype */
+	/* file data */
+	Qid qid;	/* unique id from server */
+	ulong mode;	/* permissions */
+	ulong atime;	/* last read time */
+	ulong mtime;	/* last write time */
+	vlong length;	/* file length */
+	char *name;	/* last element of path */
+	char *uid;	/* owner name */
+	char *gid;	/* group name */
+	char *muid;	/* last modifier name */
+};
+
+/* Constants */
+#define QTDIR 0x80
+#define QTFILE 0x00
+
+/* External functions we need - declare with correct signatures */
+extern void werrstr(char*, ...);
+extern char* strrchr(const char*, int);
 
 static char nullstring[] = "";
 static char Enovmem[] = "out of memory";

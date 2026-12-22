@@ -32,10 +32,13 @@ jobs:
       
       - name: Set up build environment
         run: |
+          # Enable i386 multiarch so we can install 32-bit X11 libs
           sudo dpkg --add-architecture i386
           sudo apt-get update
           sudo apt-get install -y \
-            gcc gcc-multilib \
+            gcc \
+            gcc-multilib \
+            libc6-dev \
             libc6-dev-i386 \
             libx11-dev:i386 \
             libxext-dev:i386 \
@@ -80,19 +83,6 @@ jobs:
           # Restore any version-controlled binaries that might have been overwritten
           git restore ${{ matrix.syshost }}/${{ matrix.objtype }}/bin/data2c ${{ matrix.syshost }}/${{ matrix.objtype }}/bin/iyacc ${{ matrix.syshost }}/${{ matrix.objtype }}/bin/mkext 2>/dev/null || true
       
-      - name: Download FreeType source
-        run: |
-          # FreeType 2.13.2 source is required by libfreetype/mkfile but not vendored in the repo.
-          # Download and extract it to libfreetype/libfreetype/ where the mkfile expects it.
-          cd ${{ github.workspace }}/libfreetype
-          curl -L "https://download.savannah.gnu.org/releases/freetype/freetype-2.13.2.tar.xz" \
-               -o freetype-2.13.2.tar.xz
-          echo "12991c4e55c506dd7f9b765933e62fd2be2e06d421505d7950a132e4f1bb484d  freetype-2.13.2.tar.xz" \
-               | sha256sum -c -
-          tar xf freetype-2.13.2.tar.xz
-          mv freetype-2.13.2 libfreetype
-          rm freetype-2.13.2.tar.xz
-
       - name: Build system libraries and tools
         run: |
           cd ${{ github.workspace }}
@@ -123,10 +113,8 @@ jobs:
         run: |
           cd ${{ github.workspace }}
 
-          # Restore mkconfig to its committed state: the Configure step mutates
-          # ROOT= (and potentially SYSHOST/OBJTYPE) with sed -i so that the build
-          # can find files at the runner path.  Those changes must not be counted
-          # as dirty working-tree modifications.
+          # mkconfig is edited by the 'Configure mkconfig for CI' step (sed -i
+          # on ROOT/SYSHOST/OBJTYPE), so restore it before the cleanliness check.
           git restore mkconfig
 
           # Check for uncommitted changes
@@ -207,12 +195,15 @@ jobs:
       
       - name: Set up build environment
         run: |
+          sudo dpkg --add-architecture i386
           sudo apt-get update
           sudo apt-get install -y \
             gcc \
+            gcc-multilib \
             libc6-dev \
-            libx11-dev \
-            libxext-dev \
+            libc6-dev-i386 \
+            libx11-dev:i386 \
+            libxext-dev:i386 \
             build-essential
       
       - name: Configure environment for tests
@@ -280,12 +271,15 @@ jobs:
       
       - name: Set up environment
         run: |
+          sudo dpkg --add-architecture i386
           sudo apt-get update
           sudo apt-get install -y \
             gcc \
+            gcc-multilib \
             libc6-dev \
-            libx11-dev \
-            libxext-dev \
+            libc6-dev-i386 \
+            libx11-dev:i386 \
+            libxext-dev:i386 \
             build-essential
           
           # Configure mkconfig
